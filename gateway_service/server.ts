@@ -3,81 +3,59 @@ import { createProxyMiddleware } from "http-proxy-middleware";
 
 const app = express();
 
-app.get('/', (req, res) => {
-  res.send('Hello from the homepage!');
+const getServiceTarget = (name: string, fallback: string): string => {
+  const target = process.env[name] ?? fallback;
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(target);
+  } catch {
+    throw new Error(`${name} must be a valid absolute URL`);
+  }
+
+  if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+    throw new Error(`${name} must use HTTP or HTTPS`);
+  }
+
+  return target;
+};
+
+const services = [
+  { route: "/auth", env: "AUTH_SERVICE_URL", fallback: "http://localhost:5000" },
+  { route: "/farmer", env: "FARMER_SERVICE_URL", fallback: "http://localhost:5001" },
+  { route: "/doctor", env: "DOCTOR_SERVICE_URL", fallback: "http://localhost:5002" },
+  { route: "/hospital", env: "HOSPITAL_SERVICE_URL", fallback: "http://localhost:5003" },
+  { route: "/organ", env: "ORGANIZATION_SERVICE_URL", fallback: "http://localhost:5004" },
+  { route: "/vendor", env: "VENDOR_SERVICE_URL", fallback: "http://localhost:5005" },
+  { route: "/animal_enth", env: "ANIMAL_ENTH_SERVICE_URL", fallback: "http://localhost:5006" },
+  { route: "/admin", env: "ADMIN_SERVICE_URL", fallback: "http://localhost:5007" },
+  { route: "/pay", env: "PAYMENT_SERVICE_URL", fallback: "http://localhost:5008" },
+  { route: "/media", env: "MEDIA_SERVICE_URL", fallback: "http://localhost:5010" },
+] as const;
+
+app.get("/", (_req, res) => {
+  res.send("API Gateway is running");
 });
 
-// Proxy to app3 running on port 4003
-app.use("/auth", createProxyMiddleware({
-  target: "http://localhost:5000",
-  changeOrigin: true,
-  pathRewrite: { "^/auth": "" }
-}));
+for (const service of services) {
+  const target = getServiceTarget(service.env, service.fallback);
 
-app.use("/farmer", createProxyMiddleware({
-  target: "http://localhost:5001",
-  changeOrigin: true,
-  pathRewrite: { "^/farmer": "" }
-}));
+  app.use(
+    service.route,
+    createProxyMiddleware({
+      target,
+      changeOrigin: true,
+      pathRewrite: { [`^${service.route}`]: "" },
+    })
+  );
+}
 
-app.use("/doctor", createProxyMiddleware({
-  target: "http://localhost:5002",
-  changeOrigin: true,
-  pathRewrite: { "^/doctor": "" }
-}));
+const port = Number(process.env.PORT ?? 5011);
 
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  throw new Error("PORT must be a valid TCP port between 1 and 65535");
+}
 
-app.use("/hospital", createProxyMiddleware({
-  target: "http://localhost:5003",
-  changeOrigin: true,
-  pathRewrite: { "^/hospital": "" }
-}));
-
-app.use("/organ", createProxyMiddleware({
-  target: "http://localhost:5004",
-  changeOrigin: true,
-  pathRewrite: { "^/organ": "" }
-}));
-
-app.use("/vendor", createProxyMiddleware({
-  target: "http://localhost:5005",
-  changeOrigin: true,
-  pathRewrite: { "^/vendor": "" }
-}));
-
-app.use("/admin", createProxyMiddleware({
-  target: "http://localhost:5007",
-  changeOrigin: true,
-  pathRewrite: { "^/admin": "" }
-}));
-
-app.use("/animal_enth", createProxyMiddleware({
-  target: "http://localhost:5006",
-  changeOrigin: true,
-  pathRewrite: { "^/animal_enth": "" }
-}));
-
-app.use("/pay", createProxyMiddleware({
-  target: "http://localhost:5008",
-  changeOrigin: true,
-  pathRewrite: { "^/pay": "" }
-}));
-
-// app.use("/video", createProxyMiddleware({
-//   target: "http://localhost:5009",
-//   changeOrigin: true,
-//   pathRewrite: { "^/video": "" }
-// }));
-
-app.use("/media", createProxyMiddleware({
-  // target: "https://server.pranimithra.in/media",
-  target: "http://localhost:5010",
-  changeOrigin: true,
-  pathRewrite: { "^/media": "" }
-}));
-
-
-const PORT = 5011;
-app.listen(PORT, () => {
-  console.log(`🚀 API Gateway running at http://localhost:${PORT}`);
+app.listen(port, () => {
+  console.log(`API Gateway listening on port ${port}`);
 });
