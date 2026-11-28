@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import '../../../styles/css/ImpactSection.css';
 import VolunteerActivismIcon from '@mui/icons-material/VolunteerActivism';
 
-const const impactData = [
+const impactData = [
   {
     icon: '👨‍⚕️',
     number: 150,
