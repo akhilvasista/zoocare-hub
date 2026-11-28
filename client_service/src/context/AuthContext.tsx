@@ -1,35 +1,46 @@
-import React, { createContext, useState, useEffect } from 'react';
-import type { ReactNode } from 'react';
-import type { AuthContextType, PaymentInfo, User } from '../types';
+import React, { createContext, useState, useEffect } from "react";
+import type { ReactNode } from "react";
+import type { AuthContextType, PaymentInfo, User } from "../types";
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const readStoredValue = <T,>(key: string): T | null => {
+  try {
+    const storedValue = window.localStorage.getItem(key);
+    return storedValue ? (JSON.parse(storedValue) as T) : null;
+  } catch {
+    // Ignore unavailable storage and malformed/stale persisted data.
+    return null;
+  }
+};
+
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(() => {
-    // Try to load user from localStorage on first render
-    const storedUser = localStorage.getItem('user');
-    return storedUser ? JSON.parse(storedUser) : null;
-  });
+  const [user, setUser] = useState<User | null>(() => readStoredValue<User>("user"));
+  const [paymentInfo, setPaymentInfo] = useState<PaymentInfo | null>(
+    () => readStoredValue<PaymentInfo>("paymentInfo"),
+  );
 
-    const [paymentInfo, setPaymentInfo] = useState<PaymentInfo | null>(() => {
-    const storedPaymentInfo = localStorage.getItem('paymentInfo');
-    return storedPaymentInfo ? JSON.parse(storedPaymentInfo) : null;
-  });
-
-  // Save user to localStorage whenever it changes
   useEffect(() => {
-    if (user) {
-      localStorage.setItem('user', JSON.stringify(user));
-    } else {
-      localStorage.removeItem('user');
+    try {
+      if (user) {
+        window.localStorage.setItem("user", JSON.stringify(user));
+      } else {
+        window.localStorage.removeItem("user");
+      }
+    } catch {
+      // Authentication state remains usable when browser storage is unavailable.
     }
   }, [user]);
 
   useEffect(() => {
-    if (paymentInfo) {
-      localStorage.setItem('paymentInfo', JSON.stringify(paymentInfo));
-    } else {
-      localStorage.removeItem('paymentInfo');
+    try {
+      if (paymentInfo) {
+        window.localStorage.setItem("paymentInfo", JSON.stringify(paymentInfo));
+      } else {
+        window.localStorage.removeItem("paymentInfo");
+      }
+    } catch {
+      // Payment UI state remains usable when browser storage is unavailable.
     }
   }, [paymentInfo]);
 
