@@ -83,6 +83,7 @@ setImages(res.data);
           {/* <img src={img.imageUrl} alt="uploaded" className="image" /> */}
           <img 
           src={`${process.env.REACT_APP_MEDIA_URL}${img.imageUrl}`}
+          alt="Organisation gallery"
           style={{
           width: "100%",
           height: "100%",
