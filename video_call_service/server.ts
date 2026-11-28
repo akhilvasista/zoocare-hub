@@ -1,42 +1,57 @@
-import express from 'express';
-import cors from 'cors';
-import {Server} from 'socket.io'
-import SocketServer from './socketHandle';
-import { connectDB } from './config/dbConfig';
-import dotenv from 'dotenv';
-import cookieParser from 'cookie-parser';
+import "dotenv/config";
+import express from "express";
+import cors from "cors";
+import { createServer } from "http";
+import { Server } from "socket.io";
+import SocketServer from "./socketHandle";
+import { connectDB } from "./config/dbConfig";
+import cookieParser from "cookie-parser";
 
 const app = express();
-dotenv.config();
 
 app.use(cors({
-    origin: '*'
+  origin: process.env.CORS_URL,
+  credentials: true,
+  methods: ["GET", "POST"],
+  allowedHeaders: ["Content-Type", "Authorization"],
 }));
-
-
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
-connectDB();
 
-app.get('/', (req, res) => {
-  res.send('Hello from the homepage!');
+app.get("/", (_req, res) => {
+  res.status(200).send("Video call service is running");
 });
 
-let server;
-const PORT = process.env.PORT || 5009;
-server = app.listen(PORT, () => console.log("Server started on port " + PORT));
+const startServer = async (): Promise<void> => {
+  await connectDB();
 
-let io = new Server(server, {
+  const port = Number(process.env.PORT ?? 5009);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error("PORT must be a valid TCP port between 1 and 65535");
+  }
+
+  const httpServer = createServer(app);
+  const io = new Server(httpServer, {
     pingTimeout: 60000,
     cors: {
-        origin: '*',
-        methods: ["GET", "POST"],
+      origin: process.env.CORS_URL,
+      methods: ["GET", "POST"],
+      credentials: true,
     },
     path: "/socket.io",
-})
+  });
 
-io.on('connection', (socket)=> {
-    console.log("Socket connected Successfully", socket.id);
+  io.on("connection", (socket) => {
+    console.log("Video call client connected");
     SocketServer(socket, io);
-})
+  });
 
+  httpServer.listen(port, () => {
+    console.log(`Video call service listening on port ${port}`);
+  });
+};
+
+void startServer().catch((error: unknown) => {
+  console.error("Video call service failed to start:", error);
+  process.exit(1);
+});
