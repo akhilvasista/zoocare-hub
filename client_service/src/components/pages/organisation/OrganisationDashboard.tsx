@@ -190,7 +190,6 @@ const OrganisationDashboard: React.FC = () => {
     const hasTwoNumbers = numberCount >= 2;
     const hasSpecial = /[!@#$%^&*(),.?":{}|<>]/.test(password);
 
-    const allPassed = hasLength && hasTwoNumbers && hasSpecial;
 
     setPasswordChecks({
       length: hasLength,
