@@ -179,12 +179,6 @@ const VideoCall = () => {
         }
       });
 
-      socket.once("callAccepted", (data: any) => {
-        setCallAccepted(true);
-        setIsInCall(true);
-        setCaller(data);
-      })
-
       peerRef.current = peer;
     } catch (err) {
       console.error('Permission denied', err);
