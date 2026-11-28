@@ -88,6 +88,12 @@ export const addAnimal = async (req: AddAnimalReq, res: Response) => {
 
     // ⬇️ Image Upload to Media Service
     if (req.file) {
+      const mediaServiceToken = process.env.MEDIA_SERVICE_TOKEN;
+      if (!mediaServiceToken || mediaServiceToken.length < 32) {
+        res.status(503).json({ message: "Media service authentication is not configured" });
+        return;
+      }
+
       const formData = new FormData();
       formData.append("file", fs.createReadStream(req.file.path));
 
@@ -95,7 +101,7 @@ export const addAnimal = async (req: AddAnimalReq, res: Response) => {
         `${process.env.MEDIA_URL}?folder=animals`,
         formData,
         {
-          headers: formData.getHeaders(),
+          headers: { ...formData.getHeaders(), "x-media-service-token": mediaServiceToken },
         }
       );
 
@@ -114,10 +120,9 @@ export const addAnimal = async (req: AddAnimalReq, res: Response) => {
       animal: newAnimal,
     });
   } catch (error) {
-    console.error("Animal registration error:", error);
+    console.error("Animal registration error:", error instanceof Error ? error.message : "Unknown error");
     res.status(500).json({
       message: "Failed to register animal",
-      error,
     });
   }
 };
@@ -213,6 +218,12 @@ export const updateAnimal = async (req: UpdateAnimalReq, res: Response): Promise
 
     // ⬇️ Handle image update
     if (req.file) {
+      const mediaServiceToken = process.env.MEDIA_SERVICE_TOKEN;
+      if (!mediaServiceToken || mediaServiceToken.length < 32) {
+        res.status(503).json({ message: "Media service authentication is not configured" });
+        return;
+      }
+
       const formData = new FormData();
       formData.append("file", fs.createReadStream(req.file.path));
 
@@ -220,7 +231,7 @@ export const updateAnimal = async (req: UpdateAnimalReq, res: Response): Promise
         `${process.env.MEDIA_URL}?folder=animals`,
         formData,
         {
-          headers: formData.getHeaders(),
+          headers: { ...formData.getHeaders(), "x-media-service-token": mediaServiceToken },
         }
       );
 
@@ -248,10 +259,9 @@ export const updateAnimal = async (req: UpdateAnimalReq, res: Response): Promise
       animal: updatedAnimal,
     });
   } catch (error) {
-    console.error("Animal update error:", error);
+    console.error("Animal update error:", error instanceof Error ? error.message : "Unknown error");
     res.status(500).json({
       message: "Failed to update animal information.",
-      error,
     });
   }
 };
