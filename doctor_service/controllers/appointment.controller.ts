@@ -61,11 +61,17 @@ export const bookAppointment = async (req: BookAppointment, res: Response): Prom
 };
 
 export const getAppointmentsByDate = async (req: BookAppointment, res: Response): Promise<void> => {
-  const { doctorId, start_date } = req.params;
+  const { start_date } = req.params;
+  const authenticatedDoctorId = String(req.user?._id ?? "");
+
+  if (!authenticatedDoctorId) {
+    res.status(401).json({ message: "Authentication required" });
+    return;
+  }
 
   try {
     const appointments = await AppointmentModel.find({
-      doctorId,
+      doctorId: authenticatedDoctorId,
       start_date,
     }).populate("doctorId", "user_name user_email") // optional populate doctor info
       .sort({ start_time: 1 });
@@ -83,11 +89,16 @@ export const getAppointmentsByDate = async (req: BookAppointment, res: Response)
 };
 
 export const getAppointmentsByDoctor = async (req: BookAppointment, res: Response): Promise<void> => {
-  const { doctorId } = req.params;
+  const authenticatedDoctorId = String(req.user?._id ?? "");
+
+  if (!authenticatedDoctorId) {
+    res.status(401).json({ message: "Authentication required" });
+    return;
+  }
 
   try {
     const appointments = await AppointmentModel.find({
-      doctorId,
+      doctorId: authenticatedDoctorId,
     }).populate("doctorId", "user_name user_email") // optional populate doctor info
       .sort({ start_time: 1 });
 
@@ -139,11 +150,17 @@ export const cancelAppointment = async (req: BookAppointment, res: Response):Pro
     try {
         const { id } = req.params;
         
-        const updatedAppointment = await AppointmentModel.findByIdAndUpdate(
-            id,
-            { status: 'cancelled' },
+        const doctorId = String(req.user?._id ?? "");
+        if (!doctorId) {
+            res.status(401).json({ success: false, message: "Authentication required" });
+            return;
+        }
+
+        const updatedAppointment = await AppointmentModel.findOneAndUpdate(
+            { _id: id, doctorId, status: "booked" },
+            { status: "cancelled" },
             { new: true, runValidators: true }
-        ).populate('doctorId', 'user_name specialization');
+        ).populate("doctorId", "user_name specialization");
 
         if (!updatedAppointment) {
             res.status(404).json({
@@ -173,8 +190,14 @@ export const completeAppointment = async (req: Request, res: Response): Promise<
   try {
     const { id } = req.params;
 
-    const updatedAppointment = await AppointmentModel.findByIdAndUpdate(
-      id,
+    const doctorId = String((req as BookAppointment).user?._id ?? "");
+    if (!doctorId) {
+      res.status(401).json({ success: false, message: "Authentication required" });
+      return;
+    }
+
+    const updatedAppointment = await AppointmentModel.findOneAndUpdate(
+      { _id: id, doctorId, status: "booked" },
       { status: "completed" },
       { new: true, runValidators: true }
     ).populate("doctorId", "user_name specialization");
