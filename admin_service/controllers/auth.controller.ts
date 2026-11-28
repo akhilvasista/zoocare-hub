@@ -26,6 +26,21 @@ export const register = async (req: Request, res: Response): Promise<void> => {
       organisation_id,
     } = req.body;
 
+    const allowedRegistrationRoles = [
+      "doctor",
+      "hospital",
+      "pharmacy",
+      "lab",
+      "organisation",
+      "vendor",
+      "Animal Enthusiasts",
+    ];
+
+    if (!allowedRegistrationRoles.includes(user_role)) {
+      res.status(400).json({ message: "Invalid registration role" });
+      return;
+    }
+
     const existingUser = await User.findOne({ user_email });
     if (existingUser) {
       res.status(400).json({ message: "User already exists" });
@@ -91,7 +106,14 @@ export const register = async (req: Request, res: Response): Promise<void> => {
 
     res.status(201).json({
       message: `${user_role} Registration successful`,
-      user,
+      user: {
+        id: user._id,
+        user_name: user.user_name,
+        user_email: user.user_email,
+        user_phone: user.user_phone,
+        user_role: user.user_role,
+        approved: user.approved,
+      },
     });
 
   } catch (error) {
