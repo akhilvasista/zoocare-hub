@@ -16,6 +16,12 @@ export const submitFeedback = async (req: Request, res: Response): Promise<void>
     }
 
     if (req.file) {
+      const mediaServiceToken = process.env.MEDIA_SERVICE_TOKEN;
+      if (!mediaServiceToken || mediaServiceToken.length < 32) {
+        res.status(503).json({ message: "Media service authentication is not configured" });
+        return;
+      }
+
       // Forward file to media service
       const formData = new FormData();
       formData.append("file", fs.createReadStream(req.file.path));
@@ -24,7 +30,7 @@ export const submitFeedback = async (req: Request, res: Response): Promise<void>
         `${process.env.MEDIA_URL}?folder=feedback`,
         formData,
         {
-          headers: formData.getHeaders(),
+          headers: { ...formData.getHeaders(), "x-media-service-token": mediaServiceToken },
         }
       );
 
@@ -44,7 +50,7 @@ export const submitFeedback = async (req: Request, res: Response): Promise<void>
     }
     res.status(201).json({ message: 'Feedback submitted successfully' });
   } catch (error) {
-    console.error('Feedback submission error:', error);
+    console.error('Feedback submission error:', error instanceof Error ? error.message : 'Unknown error');
     res.status(500).json({ message: 'Server error' });
   }
 };
