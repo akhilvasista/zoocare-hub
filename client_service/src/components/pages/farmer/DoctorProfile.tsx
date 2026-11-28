@@ -50,7 +50,7 @@
 //     }
 //   }, [location, navigate]);
 
-//   const fetchDoctor = async () => {
+//   const fetchDoctor = useCallback(async () => {
 //     const res = await api.auth_api.get('/auth/get-doctors');
 //     const doc = (res as any).data.users.find((d: any) => d._id === id);
 //     setDoctor(doc);
@@ -314,7 +314,7 @@ const DoctorProfile: React.FC = () => {
     const res = await api.auth_api.get('/auth/get-doctors');
     const doc = (res as any).data.users.find((d: any) => d._id === id);
     setDoctor(doc);
-  };
+  }, [id]);
 
   const locationAnimal = useLocation();
   const selectedAnimalFromRoute = locationAnimal.state?.selectedAnimal;
@@ -409,7 +409,7 @@ const DoctorProfile: React.FC = () => {
       fetchDoctor();
       fetchSlots(id, date);
     }
-  }, [id, date, fetchSlots]);
+  }, [id, date, fetchDoctor, fetchSlots]);
 
   const handleBookingSuccess = () => {
     setSelectedAnimal(null);
