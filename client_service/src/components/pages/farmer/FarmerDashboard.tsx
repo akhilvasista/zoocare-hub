@@ -380,7 +380,6 @@ const FarmerDashboard: React.FC = () => {
     setAddHealthRecord(false);
     setConfirmDonor(false);
     setFetchedHealthRecord(null);
-    setShowHealthPopup(false);
   };
 
 
@@ -1134,7 +1133,6 @@ const FarmerDashboard: React.FC = () => {
                             const record = res.data?.[0]; // assuming one record
                             if (record) {
                               setFetchedHealthRecord(record);
-                              setShowHealthPopup(true);
                             } else {
                               setFetchedHealthRecord(null); // allow check even if none
                             }
@@ -1286,7 +1284,6 @@ const FarmerDashboard: React.FC = () => {
                             const record = res.data?.[0]; // assuming one record
                             if (record) {
                               setFetchedHealthRecord(record);
-                              setShowHealthPopup(true);
                             } else {
                               setFetchedHealthRecord(null); // allow check even if none
                             }
@@ -1345,25 +1342,7 @@ const FarmerDashboard: React.FC = () => {
           )}
 
 
-          {/* {showHealthPopup && fetchedHealthRecord && (
-            <div className="modal-overlay">
-              <div className="modal-content">
-                <h3>Previous Health Record</h3>
-                <p><strong>Description:</strong> {fetchedHealthRecord.description}</p>
-                {fetchedHealthRecord.fileUrl && (
-                  <img
-                    src={`${process.env.REACT_APP_MEDIA_URL}${fetchedHealthRecord.fileUrl}`}
-                    alt="Health Record"
-                    style={{ width: '100%', marginTop: '10px', borderRadius: '6px' }}
-                  />
-                )}
 
-                <div className="form-buttons" style={{ marginTop: '20px' }}>
-                  <button className="form-button" onClick={() => setShowHealthPopup(false)}>Close</button>
-                </div>
-              </div>
-            </div>
-          )} */}
 
 
 
