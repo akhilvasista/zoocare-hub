@@ -5,7 +5,7 @@ import { authorizeRoles, protect} from "../middlewares/auth.middleware";
 
 const router = Router();
 
-router.post('/feedback', upload.single('file'),protect,authorizeRoles("doctor"), submitFeedback);
+router.post('/feedback', protect, authorizeRoles("doctor"), upload.single('file'), submitFeedback);
 router.get('/feedback/:praniAadharNumber',protect, authorizeRoles("doctor"), getFeedbackByPraniAadhar);
 
 export default router;
