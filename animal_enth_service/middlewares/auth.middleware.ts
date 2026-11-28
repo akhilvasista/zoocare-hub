@@ -4,8 +4,6 @@ import User from "../models/user.model";
 import { AuthRequest } from "../interfaces/user/user.reqType";
 import { AuthRequestFarmer } from "../interfaces/farmer/farmer.reqType";
 import Farmer from '../models/farmer.model';
-import { CreateOrderRequest } from "../interfaces/order/order.reqType";
-import { AuthRequestInventory } from "../interfaces/inventory/inventory.reqType";
 // import { OrganisationModel } from "../models/organisation.model";
 
 export const protect = async (
