@@ -43,7 +43,7 @@ const ae_api = createApiClient("animal_enth");
 const admin_api = createApiClient("admin");
 const payment_api = createApiClient("pay");
 
-export default {
+const apiClients = {
   auth_api,
   farmer_api,
   doctor_api,
@@ -54,3 +54,5 @@ export default {
   admin_api,
   payment_api,
 };
+
+export default apiClients;
