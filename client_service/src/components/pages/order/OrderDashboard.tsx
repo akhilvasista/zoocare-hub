@@ -70,6 +70,12 @@ const OrderDashboard: React.FC = () => {
   const context = useContext(AuthContext);
   const navigate = useNavigate();
 
+  const productId = products.map(product => ({
+    label: product.product_name,
+    value: product._id,
+    price: product.price,
+  }));
+
   const fetchOrders = useCallback(async () => {
     try {
       const res = await api.vendor_api.get<GetOrdersResponse>('/vendor/order/vendor-orders');
@@ -212,11 +218,6 @@ const OrderDashboard: React.FC = () => {
     }));
 
 
-    const productId = products.map(product => ({
-        label: product.product_name,
-        value: product._id,
-        price: product.price
-    }));
 
     const customStyles = {
         control: (provided: any) => ({
