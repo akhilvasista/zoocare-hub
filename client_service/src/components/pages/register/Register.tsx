@@ -3,7 +3,6 @@ import api from '../../../api/axiosConfig';
 import { Link } from 'react-router-dom';
 import '../../../styles/forms.css';
 import Navbar from '../homePage/Navbar';
-import TopBar from '../homePage/TopBar';
 import PersonIcon from '@mui/icons-material/Person';
 import LocalHospitalIcon from '@mui/icons-material/LocalHospital';
 import VaccinesIcon from '@mui/icons-material/Vaccines';
@@ -124,7 +123,6 @@ const Register: React.FC = () => {
     const hasTwoNumbers = numberCount >= 2;
     const hasSpecial = /[!@#$%^&*(),.?":{}|<>]/.test(password);
 
-    const allPassed = hasLength && hasTwoNumbers && hasSpecial;
 
     setPasswordChecks({
       length: hasLength,
