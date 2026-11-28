@@ -6,7 +6,23 @@ interface OnlineUser {
   socketId: string;
 }
 
+interface CallSession {
+  callerId: string;
+  calleeId: string;
+  status: "pending" | "active";
+}
+
 let onlineUsers: OnlineUser[] = [];
+const callSessions = new Map<string, CallSession>();
+
+const findCallForUser = (userId: string): CallSession | undefined =>
+  Array.from(callSessions.values()).find(
+    (session) => session.callerId === userId || session.calleeId === userId,
+  );
+
+const removeCallSession = (session: CallSession): void => {
+  callSessions.delete(session.callerId);
+};
 
 const SocketServer = (socket: Socket, io: Server): void => {
   const authenticatedUserId = socket.data.userId as string;
@@ -21,17 +37,16 @@ const SocketServer = (socket: Socket, io: Server): void => {
       (userEntry) => userEntry.userId === authenticatedUserId,
     );
 
+    const onlineUser: OnlineUser = {
+      userId: authenticatedUserId,
+      name: typeof user?.name === "string" ? user.name.slice(0, 100) : "",
+      socketId: socket.id,
+    };
+
     if (existingUserIndex !== -1) {
-      onlineUsers[existingUserIndex] = {
-        ...onlineUsers[existingUserIndex],
-        socketId: socket.id,
-      };
+      onlineUsers[existingUserIndex] = onlineUser;
     } else {
-      onlineUsers.push({
-        userId: authenticatedUserId,
-        name: typeof user?.name === "string" ? user.name.slice(0, 100) : "",
-        socketId: socket.id,
-      });
+      onlineUsers.push(onlineUser);
     }
 
     io.emit("update-online-users", onlineUsers);
@@ -42,9 +57,39 @@ const SocketServer = (socket: Socket, io: Server): void => {
   });
 
   socket.on("callToUser", (data) => {
-    if (!data || typeof data.callToUserId !== "string") return;
+    if (
+      !authenticatedUserId ||
+      !data ||
+      typeof data.callToUserId !== "string" ||
+      data.callToUserId === authenticatedUserId
+    ) {
+      return;
+    }
+
     const recipient = onlineUsers.find((user) => user.userId === data.callToUserId);
     if (!recipient) return;
+
+    const existingSession = findCallForUser(authenticatedUserId);
+    const recipientSession = findCallForUser(data.callToUserId);
+
+    if (
+      (existingSession &&
+        (existingSession.callerId !== authenticatedUserId ||
+          existingSession.calleeId !== data.callToUserId)) ||
+      (recipientSession &&
+        (recipientSession.callerId !== authenticatedUserId ||
+          recipientSession.calleeId !== data.callToUserId))
+    ) {
+      return;
+    }
+
+    if (!existingSession) {
+      callSessions.set(authenticatedUserId, {
+        callerId: authenticatedUserId,
+        calleeId: data.callToUserId,
+        status: "pending",
+      });
+    }
 
     io.to(recipient.socketId).emit("callToUser", {
       signal: data.signalData,
@@ -54,22 +99,64 @@ const SocketServer = (socket: Socket, io: Server): void => {
   });
 
   socket.on("reject-call", (data) => {
-    if (!data || typeof data.to !== "string") return;
-    io.to(data.to).emit("callRejected", {
+    if (!authenticatedUserId || !data || typeof data.to !== "string") return;
+
+    const session = findCallForUser(authenticatedUserId);
+    if (
+      !session ||
+      session.status !== "pending" ||
+      session.calleeId !== authenticatedUserId ||
+      session.callerId !== data.to
+    ) {
+      return;
+    }
+
+    removeCallSession(session);
+    io.to(session.callerId).emit("callRejected", {
       name: typeof data.name === "string" ? data.name.slice(0, 100) : "",
     });
   });
 
   socket.on("answerCall", (data) => {
-    if (!data || typeof data.to !== "string") return;
-    io.to(data.to).emit("callAccepted", {
+    if (!authenticatedUserId || !data || typeof data.to !== "string") return;
+
+    const session = findCallForUser(authenticatedUserId);
+    if (
+      !session ||
+      session.status !== "pending" ||
+      session.calleeId !== authenticatedUserId ||
+      session.callerId !== data.to
+    ) {
+      return;
+    }
+
+    session.status = "active";
+    io.to(session.callerId).emit("callAccepted", {
       signal: data.signal,
       from: authenticatedUserId,
     });
   });
 
   socket.on("toggle-video", (data) => {
-    if (!data || typeof data.to !== "string" || typeof data.isEnabled !== "boolean") return;
+    if (
+      !authenticatedUserId ||
+      !data ||
+      typeof data.to !== "string" ||
+      typeof data.isEnabled !== "boolean"
+    ) {
+      return;
+    }
+
+    const session = findCallForUser(authenticatedUserId);
+    if (
+      !session ||
+      session.status !== "active" ||
+      ![session.callerId, session.calleeId].includes(data.to) ||
+      data.to === authenticatedUserId
+    ) {
+      return;
+    }
+
     io.to(data.to).emit("toggle-video", {
       from: authenticatedUserId,
       isEnabled: data.isEnabled,
@@ -77,7 +164,25 @@ const SocketServer = (socket: Socket, io: Server): void => {
   });
 
   socket.on("toggle-audio", (data) => {
-    if (!data || typeof data.to !== "string" || typeof data.isEnabled !== "boolean") return;
+    if (
+      !authenticatedUserId ||
+      !data ||
+      typeof data.to !== "string" ||
+      typeof data.isEnabled !== "boolean"
+    ) {
+      return;
+    }
+
+    const session = findCallForUser(authenticatedUserId);
+    if (
+      !session ||
+      session.status !== "active" ||
+      ![session.callerId, session.calleeId].includes(data.to) ||
+      data.to === authenticatedUserId
+    ) {
+      return;
+    }
+
     io.to(data.to).emit("toggle-audio", {
       from: authenticatedUserId,
       isEnabled: data.isEnabled,
@@ -85,7 +190,18 @@ const SocketServer = (socket: Socket, io: Server): void => {
   });
 
   socket.on("call-ended", (data) => {
-    if (!data || typeof data.to !== "string") return;
+    if (!authenticatedUserId || !data || typeof data.to !== "string") return;
+
+    const session = findCallForUser(authenticatedUserId);
+    if (
+      !session ||
+      ![session.callerId, session.calleeId].includes(data.to) ||
+      data.to === authenticatedUserId
+    ) {
+      return;
+    }
+
+    removeCallSession(session);
     io.to(data.to).emit("callEnded", {
       name: typeof data.name === "string" ? data.name.slice(0, 100) : "",
     });
@@ -98,6 +214,17 @@ const SocketServer = (socket: Socket, io: Server): void => {
     onlineUsers = onlineUsers.filter((user) => user.socketId !== socket.id);
     io.emit("update-online-users", onlineUsers);
     socket.broadcast.emit("disconnectUser", { disUser: disconnectedUser.userId });
+
+    const session = findCallForUser(disconnectedUser.userId);
+    if (session) {
+      const otherParticipantId =
+        session.callerId === disconnectedUser.userId
+          ? session.calleeId
+          : session.callerId;
+
+      removeCallSession(session);
+      io.to(otherParticipantId).emit("callEnded", { name: "" });
+    }
   });
 };
 
