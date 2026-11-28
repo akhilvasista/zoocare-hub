@@ -109,7 +109,12 @@ export const getAppointmentsByDoctor = async (req: BookAppointment, res: Respons
 
 
 export const getAppointmentsByFarmer = async (req: BookAppointment, res: Response): Promise<void> => {
-  const { farmerId } = req.params;
+  const farmerId = String(req.user?._id ?? "");
+
+  if (!farmerId) {
+    res.status(401).json({ message: "Authentication required" });
+    return;
+  }
 
   try {
     const appointments = await AppointmentModel.find({
@@ -179,11 +184,17 @@ export const cancelAppointment = async (req: BookAppointment, res: Response): Pr
     const { id } = req.params;
 
     // Step 1: Cancel the appointment
-    const updatedAppointment = await AppointmentModel.findByIdAndUpdate(
-      id,
-      { status: 'cancelled' },
+    const farmerId = String(req.user?._id ?? "");
+    if (!farmerId) {
+      res.status(401).json({ success: false, message: "Authentication required" });
+      return;
+    }
+
+    const updatedAppointment = await AppointmentModel.findOneAndUpdate(
+      { _id: id, farmer_id: farmerId, status: "booked" },
+      { status: "cancelled" },
       { new: true, runValidators: true }
-    ).populate('doctorId', 'user_name specialization');
+    ).populate("doctorId", "user_name specialization");
 
     if (!updatedAppointment) {
       res.status(404).json({ success: false, message: 'Appointment not found' });
@@ -222,8 +233,14 @@ export const completeAppointment = async (req: Request, res: Response): Promise<
   try {
     const { id } = req.params;
 
-    const updatedAppointment = await AppointmentModel.findByIdAndUpdate(
-      id,
+    const farmerId = String((req as BookAppointment).user?._id ?? "");
+    if (!farmerId) {
+      res.status(401).json({ success: false, message: "Authentication required" });
+      return;
+    }
+
+    const updatedAppointment = await AppointmentModel.findOneAndUpdate(
+      { _id: id, farmer_id: farmerId, status: "booked" },
       { status: "completed" },
       { new: true, runValidators: true }
     ).populate("doctorId", "user_name specialization");
