@@ -13,7 +13,14 @@ import api from '../../../api/axiosConfig';
 
 const VideoCall = () => {
   const context = useContext(AuthContext);
-  const callData = JSON.parse(localStorage.getItem('callSessionMeta') || '{}');
+  const callData = (() => {
+    try {
+      const storedCallData = localStorage.getItem('callSessionMeta');
+      return storedCallData ? JSON.parse(storedCallData) : {};
+    } catch {
+      return {};
+    }
+  })();
   const UserData: any = context?.user;
   const socket = socketInstance.getSocket();
 
@@ -43,62 +50,55 @@ const VideoCall = () => {
 
   useEffect(() => {
     if (!UserData) return;
-    socket.emit("join", {
-      id: UserData.id,
-      name: UserData.role === 'farmer' ? UserData.farmer_name : UserData.user_name,
-      role: UserData.role
-    });
-    socket.emit("get-online-users");
 
-    socket.on("update-online-users", (onlineUsers: any[]) => {
+    const handleOnlineUsers = (onlineUsers: any[]) => {
       const doctorOnline = onlineUsers.some(user => user.userId === callData.doctorId);
       setIsDoctorOnline(doctorOnline);
-    });
+    };
 
-    socket.on("me", (id: any) => {
-      console.log("My socket ID:", id);
+    const handleMe = (id: string) => {
       setMe(id);
-    });
+    };
 
-    socket.on("connect", () => {
+    const handleConnect = () => {
       console.log("Connected to socket.io");
-    });
+    };
 
-    socket.on("callToUser", (data: any) => {
+    const handleIncomingCall = (data: any) => {
       setCaller(data);
       setCallIncoming(true);
-    });
+    };
 
-    socket.on("callRejected", (data: any) => {
-      alert(`Call rejected by ${data.name}`)
-    })
+    const handleCallRejected = (data: any) => {
+      alert(`Call rejected by ${data.name}`);
+    };
 
-    socket.on("toggle-video", (data: any) => {
-      if (remoteVideo.current && remoteVideo.current.srcObject) {
+    const handleToggleVideo = (data: any) => {
+      if (remoteVideo.current?.srcObject) {
         const remoteStream = remoteVideo.current.srcObject as MediaStream;
-        remoteStream.getVideoTracks().forEach((track: MediaStreamTrack) => {
+        remoteStream.getVideoTracks().forEach(track => {
           track.enabled = data.isEnabled;
         });
       }
-    });
+    };
 
-    socket.on("toggle-audio", (data: any) => {
-      if (remoteVideo.current && remoteVideo.current.srcObject) {
+    const handleToggleAudio = (data: any) => {
+      if (remoteVideo.current?.srcObject) {
         const remoteStream = remoteVideo.current.srcObject as MediaStream;
-        remoteStream.getAudioTracks().forEach((track: MediaStreamTrack) => {
+        remoteStream.getAudioTracks().forEach(track => {
           track.enabled = data.isEnabled;
         });
       }
-    });
+    };
 
-    socket.on("callAccepted", (data: any) => {
+    const handleCallAccepted = (data: any) => {
       setCallAccepted(true);
+      setIsInCall(true);
+      setCaller(data);
       peerRef.current?.signal(data.signal);
-    });
+    };
 
-    socket.on("callEnded", () => {
-      console.log("Call ended by the other user");
-      
+    const handleCallEnded = () => {
       setCallAccepted(false);
       setCallIncoming(false);
       setCallEnded(true);
@@ -107,25 +107,45 @@ const VideoCall = () => {
       setIsInCall(false);
       setCaller(null);
       if (peerRef.current) peerRef.current.destroy();
+      peerRef.current = null;
       if (streamRef.current) {
         streamRef.current.getTracks().forEach(track => track.stop());
         streamRef.current = null;
       }
       if (myVideo.current) myVideo.current.srcObject = null;
       if (remoteVideo.current) remoteVideo.current.srcObject = null;
-      if (UserData.role === "farmer") {
-        navigate('/my-bookings')
-      } else {
-        navigate('/doctor');
-      }
-      // endCall();
-    });
+      navigate(UserData.role === "farmer" ? '/my-bookings' : '/doctor');
+    };
 
+    socket.emit("join", {
+      id: UserData.id,
+      name: UserData.role === 'farmer' ? UserData.farmer_name : UserData.user_name,
+      role: UserData.role
+    });
+    socket.emit("get-online-users");
+
+    socket.on("update-online-users", handleOnlineUsers);
+    socket.on("me", handleMe);
+    socket.on("connect", handleConnect);
+    socket.on("callToUser", handleIncomingCall);
+    socket.on("callRejected", handleCallRejected);
+    socket.on("toggle-video", handleToggleVideo);
+    socket.on("toggle-audio", handleToggleAudio);
+    socket.on("callAccepted", handleCallAccepted);
+    socket.on("callEnded", handleCallEnded);
 
     return () => {
-      socket.removeAllListeners();
+      socket.off("update-online-users", handleOnlineUsers);
+      socket.off("me", handleMe);
+      socket.off("connect", handleConnect);
+      socket.off("callToUser", handleIncomingCall);
+      socket.off("callRejected", handleCallRejected);
+      socket.off("toggle-video", handleToggleVideo);
+      socket.off("toggle-audio", handleToggleAudio);
+      socket.off("callAccepted", handleCallAccepted);
+      socket.off("callEnded", handleCallEnded);
     };
-  }, [socket, UserData]);
+  }, [socket, UserData, callData.doctorId, navigate]);
 
   const callTarget = async () => {
     if (!videoEnabled && !audioEnabled) {
