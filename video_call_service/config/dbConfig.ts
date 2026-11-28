@@ -1,11 +1,12 @@
-import mongoose from 'mongoose';
+import mongoose from "mongoose";
 
-export const connectDB = async () => {
-  try {
-    await mongoose.connect(process.env.MONGO_URI as string);
-    console.log('MongoDB Connected');
-  } catch (error) {
-    console.error(error);
-    process.exit(1);
+export const connectDB = async (): Promise<void> => {
+  const mongoUri = process.env.MONGO_URI;
+
+  if (!mongoUri) {
+    throw new Error("MONGO_URI must be configured before connecting to MongoDB");
   }
+
+  await mongoose.connect(mongoUri);
+  console.log("MongoDB connected");
 };
