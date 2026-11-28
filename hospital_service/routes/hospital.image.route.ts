@@ -40,7 +40,7 @@ import { authorizeRoles, protect } from "../middlewares/auth.middleware";
 const router = express.Router();
 
 // Upload images
-router.post("/hospital/upload", upload.array("images", 10), protect,authorizeRoles("hospital"), uploadImages);
+router.post("/hospital/upload", protect, authorizeRoles("hospital"), upload.array("images", 10), uploadImages);
 
 // Get images (optionally filtered by organisation_id)
 router.get("/hospital/images",protect,authorizeRoles("hospital", "Animal Enthusiasts"), getImages);
