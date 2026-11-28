@@ -31,7 +31,6 @@ const VideoCall = () => {
   const [caller, setCaller] = useState<any>(null);
   const [videoEnabled, setVideoEnabled] = useState(true);
   const [audioEnabled, setAudioEnabled] = useState(true);
-  const [callEnded, setCallEnded] = useState(false);
   const [ me, setMe] = useState("");
   const [isInCall, setIsInCall] = useState(false);
   const [mainVideo, setMainVideo] = useState<"remote" | "self">("remote");
@@ -101,7 +100,6 @@ const VideoCall = () => {
     const handleCallEnded = () => {
       setCallAccepted(false);
       setCallIncoming(false);
-      setCallEnded(true);
       setVideoEnabled(true);
       setAudioEnabled(true);
       setIsInCall(false);
@@ -258,7 +256,6 @@ const VideoCall = () => {
   };
 
   const endCall = async () => {
-    setCallEnded(true);
     setCallAccepted(false);
     setVideoEnabled(true);
     setAudioEnabled(true);
