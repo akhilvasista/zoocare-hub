@@ -51,7 +51,7 @@ const FarmerMyBooking: React.FC = () => {
   const navigate = useNavigate();
   const FarmerId = context?.user?.id;
 
-  const fetchAppointments = async () => {
+  const fetchAppointments = useCallback(async () => {
     if (!FarmerId) return;
     try {
       const res = await api.farmer_api.get(`/appointment/appointments/farmer/${FarmerId}`);
@@ -64,17 +64,9 @@ const FarmerMyBooking: React.FC = () => {
       setFilteredAppointments([]);
     } finally {
     }
-  };
-
-  useEffect(() => {
-    fetchAppointments();
   }, [FarmerId]);
 
-  useEffect(() => {
-    filterAppointments();
-  }, [statusFilter, dateFilter, appointments]);
-
-  const filterAppointments = () => {
+  const filterAppointments = useCallback(() => {
     let filtered = [...appointments];
 
     // Apply status filter
@@ -108,7 +100,15 @@ const FarmerMyBooking: React.FC = () => {
     }
 
     setFilteredAppointments(filtered);
-  };
+  }, [appointments, statusFilter, dateFilter]);
+
+  useEffect(() => {
+    fetchAppointments();
+  }, [fetchAppointments]);
+
+  useEffect(() => {
+    filterAppointments();
+  }, [filterAppointments]);
 
   const handleStatusFilterChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     setStatusFilter(e.target.value);
