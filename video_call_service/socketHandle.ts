@@ -5,93 +5,100 @@ interface OnlineUser {
   name: string;
   socketId: string;
 }
-let onlineUsers: OnlineUser[] = []
 
-const SocketServer = async(socket: Socket, io: Server) => {
-    socket.emit("me", socket.id);
-    socket.on("join", (user) => {
-        console.log(user);
-        
-        if (!user || !user.id) return;
-        // console.log(user);
-        socket.join(user.id);
-        const existingUserIndex = onlineUsers.findIndex(u => u.userId === user.id);
-        if(existingUserIndex !== -1) {
-            onlineUsers[existingUserIndex].socketId = socket.id;
-        } else { 
-            onlineUsers.push({
-                userId: user.id,
-                name: user.name,
-                socketId: socket.id,
-              });
-        }
+let onlineUsers: OnlineUser[] = [];
 
-        io.emit("update-online-users", onlineUsers)
-        console.log("Online Users after join:", onlineUsers);
-    })
+const SocketServer = (socket: Socket, io: Server): void => {
+  const authenticatedUserId = socket.data.userId as string;
 
-    socket.on("get-online-users", () => {
-        socket.emit("update-online-users", onlineUsers);
+  socket.emit("me", socket.id);
+
+  socket.on("join", (user: { id?: string; name?: string } | undefined) => {
+    if (!authenticatedUserId) return;
+
+    socket.join(authenticatedUserId);
+    const existingUserIndex = onlineUsers.findIndex(
+      (userEntry) => userEntry.userId === authenticatedUserId,
+    );
+
+    if (existingUserIndex !== -1) {
+      onlineUsers[existingUserIndex] = {
+        ...onlineUsers[existingUserIndex],
+        socketId: socket.id,
+      };
+    } else {
+      onlineUsers.push({
+        userId: authenticatedUserId,
+        name: typeof user?.name === "string" ? user.name.slice(0, 100) : "",
+        socketId: socket.id,
+      });
+    }
+
+    io.emit("update-online-users", onlineUsers);
+  });
+
+  socket.on("get-online-users", () => {
+    socket.emit("update-online-users", onlineUsers);
+  });
+
+  socket.on("callToUser", (data) => {
+    if (!data || typeof data.callToUserId !== "string") return;
+    const recipient = onlineUsers.find((user) => user.userId === data.callToUserId);
+    if (!recipient) return;
+
+    io.to(recipient.socketId).emit("callToUser", {
+      signal: data.signalData,
+      from: authenticatedUserId,
+      name: typeof data.name === "string" ? data.name.slice(0, 100) : "",
     });
-    
-    socket.on("callToUser", (data) => {
-        console.log("Backend call to user", data.from, data.name);
-        let userSocktData = onlineUsers.find(user => user.userId === data.callToUserId)
-        if(userSocktData) {
-            console.log("call to user id", userSocktData);
-            io.to(userSocktData.socketId).emit("callToUser", {
-                signal: data.signalData,
-                from: data.from,
-                name: data.name
-            })
-        }
-    })
+  });
 
-    socket.on("reject-call", (data) => {
-        io.to(data.to).emit("callRejected", {
-            name: data.name
-        })
-    })
-
-    socket.on("answerCall", (data) => {
-        io.to(data.to).emit("callAccepted", {
-            signal: data.signal,
-            from: data.from
-        })
-    })
-
-    socket.on("toggle-video", (data) => {
-        io.to(data.to).emit("toggle-video", { from: data.from, isEnabled: data.isEnabled });
+  socket.on("reject-call", (data) => {
+    if (!data || typeof data.to !== "string") return;
+    io.to(data.to).emit("callRejected", {
+      name: typeof data.name === "string" ? data.name.slice(0, 100) : "",
     });
-    
-    socket.on("toggle-audio", (data) => {
-        io.to(data.to).emit("toggle-audio", { from: data.from, isEnabled: data.isEnabled });
+  });
+
+  socket.on("answerCall", (data) => {
+    if (!data || typeof data.to !== "string") return;
+    io.to(data.to).emit("callAccepted", {
+      signal: data.signal,
+      from: authenticatedUserId,
     });
+  });
 
-    socket.on("call-ended", (data) => {
-        io.to(data.to).emit("callEnded", {
-            name: data.name
-        })
-    })
-    
-    socket.on("disconnect", () => {
-        console.log("Before disconnect online users:", onlineUsers);
+  socket.on("toggle-video", (data) => {
+    if (!data || typeof data.to !== "string" || typeof data.isEnabled !== "boolean") return;
+    io.to(data.to).emit("toggle-video", {
+      from: authenticatedUserId,
+      isEnabled: data.isEnabled,
+    });
+  });
 
-        const disconnectedUser = onlineUsers.find(user => user.socketId === socket.id);
-        if (disconnectedUser) {
-          console.log("Before disconnect online users:", onlineUsers);
-          onlineUsers = onlineUsers.filter(user => user.socketId !== socket.id);
-          console.log("After disconnect online users:", onlineUsers);
-      
-          // Broadcast updated list and disconnect info
-          io.emit("update-online-users", onlineUsers);
-          socket.broadcast.emit("disconnectUser", { disUser: disconnectedUser.userId });
-        }
-    
-        console.log("After disconnect online users:", onlineUsers);
-    })
+  socket.on("toggle-audio", (data) => {
+    if (!data || typeof data.to !== "string" || typeof data.isEnabled !== "boolean") return;
+    io.to(data.to).emit("toggle-audio", {
+      from: authenticatedUserId,
+      isEnabled: data.isEnabled,
+    });
+  });
 
-}
+  socket.on("call-ended", (data) => {
+    if (!data || typeof data.to !== "string") return;
+    io.to(data.to).emit("callEnded", {
+      name: typeof data.name === "string" ? data.name.slice(0, 100) : "",
+    });
+  });
 
+  socket.on("disconnect", () => {
+    const disconnectedUser = onlineUsers.find((user) => user.socketId === socket.id);
+    if (!disconnectedUser) return;
 
-export default SocketServer
+    onlineUsers = onlineUsers.filter((user) => user.socketId !== socket.id);
+    io.emit("update-online-users", onlineUsers);
+    socket.broadcast.emit("disconnectUser", { disUser: disconnectedUser.userId });
+  });
+};
+
+export default SocketServer;
