@@ -13,7 +13,6 @@ import VaccinesIcon from "@mui/icons-material/Vaccines";
 import StorefrontIcon from "@mui/icons-material/Storefront";
 import AdminInfo from "./AdminInfo";
 import AdminDataTable from "./AdminDataTable";
-import OrdersSection from "./AppointmentSection";
 import PaymentsSection from "./PaymentSection";
 import "./admin.css"
 import AppointmentSection from "./AppointmentSection";
@@ -367,15 +366,6 @@ const AdminDashboard: React.FC = () => {
       console.error("Error deleting user:", error);
       alert("Failed to delete user");
     }
-  };
-
-  const handleRoleSelect = (role: string) => {
-    setSelectedRole(role);
-    setNewUserForm((prev) => ({
-      ...prev,
-      role,
-      email: role === "farmer" ? "" : prev.email,
-    }));
   };
 
   const handleNewUserInputChange = (
