@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useContext } from 'react';
+import React, { useEffect, useState, useContext, useCallback } from 'react';
 import api from '../../../api/axiosConfig';
 import { AuthContext } from '../../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -43,20 +43,18 @@ const ProductDashboard: React.FC = () => {
   const context = useContext(AuthContext);
   const navigate = useNavigate();
 
-  const fetchProducts = async () => {
+  const fetchProducts = useCallback(async () => {
     try {
       const res = await api.vendor_api.get<GetProductsResponse>('/vendor/inventory/products');
-      console.log(products);
       setProducts(res.data);
-      
     } catch (error) {
       console.error('Error fetching products:', error);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchProducts();
-  }, []);
+  }, [fetchProducts]);
 
   useEffect(() => {
     console.log('Updated products:', products);
