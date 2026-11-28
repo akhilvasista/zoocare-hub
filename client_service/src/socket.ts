@@ -23,8 +23,10 @@ const resetSocket = (): void => {
   socket = null;
 };
 
-export default {
+const socketInstance = {
   getSocket,
   getSocketDetails,
   resetSocket,
 };
+
+export default socketInstance;
