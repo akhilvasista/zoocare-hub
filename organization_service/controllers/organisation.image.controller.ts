@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import { AuthRequest } from "../interfaces/user/user.reqType";
 import Image from "../models/organisation.image";
 import FormData from "form-data";
 import fs from "fs";
@@ -8,10 +9,15 @@ import axios from "axios";
 export const uploadImages = async (req: Request, res: Response): Promise<void> => {
   try {
     const files = req.files as Express.Multer.File[];
-    const organisationId = req.body.organisation_id;
+    const authenticatedOrganisationId = (req as AuthRequest).user?._id.toString();
+    const requestedOrganisationId = req.body.organisation_id;
 
-    if (!organisationId) {
-      res.status(400).json({ message: "Organisation ID is required" });
+    if (!authenticatedOrganisationId) {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
+    if (requestedOrganisationId && requestedOrganisationId !== authenticatedOrganisationId) {
+      res.status(403).json({ message: "Cannot upload images for another organisation" });
       return;
     }
 
@@ -42,7 +48,7 @@ export const uploadImages = async (req: Request, res: Response): Promise<void> =
 
       uploadedImages.push({
         imageUrl: (mediaResponse as any).data.url,  // from media-service response
-        organisation_id: organisationId,
+        organisation_id: authenticatedOrganisationId,
       });
 
       // Optional: delete local temp file after upload
@@ -61,8 +67,11 @@ export const uploadImages = async (req: Request, res: Response): Promise<void> =
 // Get images (optionally filtered by organisation_id)
 export const getImages = async (req: Request, res: Response) => {
   try {
+    const authRequest = req as AuthRequest;
     const { organisation_id } = req.query;
-    const filter = organisation_id ? { organisation_id } : {};
+    const filter = authRequest.user?.user_role === "organisation"
+      ? { organisation_id: authRequest.user._id.toString() }
+      : organisation_id ? { organisation_id } : {};
     const images = await Image.find(filter);
     res.json(images);
   } catch (error) {
@@ -73,11 +82,17 @@ export const getImages = async (req: Request, res: Response) => {
 // Delete image by ID
 export const deleteImage = async (req: Request, res: Response):Promise<void> => {
   try {
-    const image = await Image.findByIdAndDelete(req.params.id);
+    const authRequest = req as AuthRequest;
+    const image = await Image.findById(req.params.id);
     if (!image) {
       res.status(404).json({ message: "Image not found" });
       return 
     }
+    if (image.organisation_id !== authRequest.user?._id.toString()) {
+      res.status(403).json({ message: "Cannot delete another organisation's image" });
+      return;
+    }
+    await image.deleteOne();
     res.json({ success: true, deleted: image });
   } catch (error) {
     res.status(500).json({ message: "Error deleting image", error });
