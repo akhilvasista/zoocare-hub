@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect, useContext, useCallback } from 'react';
 import { AuthContext } from '../../../context/AuthContext';
 import api from '../../../api/axiosConfig';
 import { Link } from 'react-router-dom';
@@ -14,20 +14,17 @@ interface ImageType {
 
 const OrganisationAddImg: React.FC = () => {
 const [images, setImages] = useState<ImageType[]>([]);
+const context = useContext(AuthContext);
+const organisationId = context?.user?.id;
 
-
-const fetchImages = async () => {
+const fetchImages = useCallback(async () => {
 const res = await api.organization_api.get<ImageType[]>(`/images?organisation_id=${organisationId}`);
 setImages(res.data);
-};
-
+}, [organisationId]);
 
   useEffect(() => {
     fetchImages();
-  }, []);
-
-  const context = useContext(AuthContext);
-  const organisationId = context?.user?.id;
+  }, [fetchImages]);
 
   const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
