@@ -9,7 +9,6 @@ import safron from '../../assets/safron_Strip.jpeg'
 import green from '../../assets/green_Strip.jpeg'
 import qr from '../../assets/qr-aadhar.jpeg'
 import logo from '../../../assets/Logo.png'
-import { CheckBox } from '@mui/icons-material';
 import gps from '../../assets/gps.png'
 
 interface Animal {
@@ -72,7 +71,6 @@ const FarmerDashboard: React.FC = () => {
   const [animalToDelete, setAnimalToDelete] = useState<string | null>(null);
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [showAadharModal, setShowAadharModal] = useState(false)
-  const [farmer, setFarmer] = useState("");
   const [showDonorModal, setShowDonorModal] = useState(false);
   const [animalWeight, setAnimalWeight] = useState('');
   const [addHealthRecord, setAddHealthRecord] = useState(false);
@@ -85,7 +83,6 @@ const FarmerDashboard: React.FC = () => {
 
 
   const [fetchedHealthRecord, setFetchedHealthRecord] = useState<{ description: string; fileUrl?: string } | null>(null);
-  const [showHealthPopup, setShowHealthPopup] = useState(false);
 
 
 
@@ -479,7 +476,7 @@ const FarmerDashboard: React.FC = () => {
             {menuOpen ? <FaTimes size={24} /> : <FaBars size={24} />}
           </div>
           <div className="dashboard-logo">
-            <img src={logo} />
+            <img src={logo} alt="PraniMithra logo" />
           </div>
           <h2>Pet Owner Dashboard</h2>
           <button className="form-button1" onClick={handleLogout}>Logout</button>
