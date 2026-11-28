@@ -31,6 +31,7 @@ These names describe repository organization only; they are not a deployment or 
 
 - Never commit real `.env` files, credentials, private keys, tokens, or production configuration.
 - Obtain required configuration through an RSC-approved secure channel.
+- `MEDIA_SERVICE_TOKEN` must be a randomly generated secret of at least 32 characters and must be configured identically in the Media, Hospital, and Organization services. It authenticates internal service-to-service media uploads; do not expose it to the web client or commit it.
 - Keep sanitized variable-name templates in `.env.example` files only after they have been reviewed.
 - If a credential has ever been committed, removing the file from the latest revision is not sufficient. The credential owner must assess and rotate it, and repository history must be reviewed.
 
