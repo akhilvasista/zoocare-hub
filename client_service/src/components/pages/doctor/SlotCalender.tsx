@@ -1,4 +1,4 @@
-// import React, { useEffect, useState } from 'react';
+// import React, { useCallback, useEffect, useState } from 'react';
 // import { Calendar, momentLocalizer, type SlotInfo, type Event, type View } from 'react-big-calendar';
 // import moment from 'moment';
 // import 'react-big-calendar/lib/css/react-big-calendar.css';
@@ -420,7 +420,7 @@ const SlotCalendar: React.FC<SlotCalendarProps> = ({ doctorId }) => {
   const [excludeSunday, setExcludeSunday] = useState(false);
   const [existingEvent, setExistingEvent] = useState<Event | null>(null);
 
-  const fetchSlots = async (start: Date, end: Date) => {
+  const fetchSlots = useCallback(async (start: Date, end: Date) => {
     if (!doctorId) return;
     try {
       setLoading(true);
@@ -452,7 +452,7 @@ const SlotCalendar: React.FC<SlotCalendarProps> = ({ doctorId }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [doctorId]);
 
   const handleSelectSlot = (slotInfo: SlotInfo) => {
     if (!doctorId) return;
@@ -568,7 +568,7 @@ const SlotCalendar: React.FC<SlotCalendarProps> = ({ doctorId }) => {
       const { start, end } = getViewRange(currentDate, view);
       fetchSlots(start, end);
     }
-  }, [doctorId, currentDate, view]);
+  }, [doctorId, currentDate, view, fetchSlots]);
 
   return (
     <div className='cal-responsive'>
