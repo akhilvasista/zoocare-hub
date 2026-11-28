@@ -42,7 +42,13 @@ const getCookieToken = (cookieHeader: string | undefined): string | undefined =>
     .map((cookie) => cookie.trim())
     .find((cookie) => cookie.startsWith("token="));
 
-  return tokenCookie ? decodeURIComponent(tokenCookie.slice("token=".length)) : undefined;
+  if (!tokenCookie) return undefined;
+
+  try {
+    return decodeURIComponent(tokenCookie.slice("token=".length));
+  } catch {
+    return undefined;
+  }
 };
 
 const authenticateSocket = (socket: Socket, next: (error?: Error) => void): void => {
