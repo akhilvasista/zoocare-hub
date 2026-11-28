@@ -307,8 +307,6 @@ const DoctorProfile: React.FC = () => {
   const [consultationFee, setConsultationFee] = useState<number>(500);
 
 
-  const location = useLocation();
-  const navigate = useNavigate();
   const auth = useContext(AuthContext);
   const farmer = auth?.user;
 
