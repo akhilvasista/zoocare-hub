@@ -12,11 +12,6 @@ interface ImageType {
   imageUrl: string;
 }
 
-interface UploadResponse {
-  message: string;
-  images: ImageType[];
-}
-
 const HospitalAddImg: React.FC = () => {
 const [images, setImages] = useState<ImageType[]>([]);
 
@@ -88,6 +83,7 @@ setImages(res.data);
           {/* <img src={img.imageUrl} alt="uploaded" className="image" /> */}
           <img 
           src={`${process.env.REACT_APP_MEDIA_URL}${img.imageUrl}`}
+          alt="Hospital gallery"
           style={{
           width: "100%",
           height: "100%",
