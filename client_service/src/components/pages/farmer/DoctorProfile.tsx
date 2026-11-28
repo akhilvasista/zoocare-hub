@@ -276,7 +276,7 @@
 
 
 import React, { useState, useEffect, useCallback, useContext } from 'react';
-import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
+import { useParams, Link, useLocation } from 'react-router-dom';
 import api from '../../../api/axiosConfig';
 import { Calendar, momentLocalizer, Views, type View } from 'react-big-calendar';
 import moment from 'moment';
