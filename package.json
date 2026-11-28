@@ -1,0 +1,53 @@
+{
+  "name": "animal-blood-bank",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "start:client": "cd client_service && npm start",
+    "start:auth": "cd auth_service && npm run dev",
+    "start:doctor": "cd doctor_service && npm run dev",
+    "start:farmer": "cd farmer_service && npm run dev",
+    "start:hospital": "cd hospital_service && npm run dev",
+    "start:organization": "cd organization_service && npm run dev",
+    "start:vendor": "cd vendor_service && npm run dev",
+    "start:animal-enthusiast": "cd animal_enth_service && npm run dev",
+    "start:admin": "cd admin_service && npm run dev",
+    "start:payment": "cd payment_service && npm run dev",
+    "start:video-call": "cd video_call_service && npm run dev",
+    "start:media": "cd media_service && npm run dev",
+    "start:gateway": "cd gateway_service && npm run dev",
+    "start:client-dev": "cd client_service && npm i --legacy-peer-deps",
+    "start:auth-dev": "cd auth_service && npm i",
+    "start:doctor-dev": "cd doctor_service && npm i",
+    "start:farmer-dev": "cd farmer_service && npm i",
+    "start:hospital-dev": "cd hospital_service && npm i",
+    "start:organization-dev": "cd organization_service && npm i",
+    "start:vendor-dev": "cd vendor_service && npm i",
+    "start:animal-enthusiast-dev": "cd animal_enth_service && npm i",
+    "start:admin-dev": "cd admin_service && npm i",
+    "start:payment-dev": "cd payment_service && npm i",
+    "start:video-call-dev": "cd video_call_service && npm i",
+    "start:media-dev": "cd media_service && npm i",
+    "start:gateway-dev": "cd gateway_service && npm i",
+    "nodemodule": "concurrently \"npm run start:client-dev\" \"npm run start:auth-dev\" \"npm run start:doctor-dev\" \"npm run start:farmer-dev\" \"npm run start:hospital-dev\" \"npm run start:organization-dev\" \"npm run start:vendor-dev\" \"npm run start:animal-enthusiast-dev\" \"npm run start:admin-dev\" \"npm run start:payment-dev\" \"npm run start:video-call-dev\" \"npm run start:media-dev\" \"npm run start:gateway-dev\" ",
+    "start": "concurrently \"npm run start:client\" \"npm run start:auth\" \"npm run start:doctor\" \"npm run start:farmer\" \"npm run start:hospital\" \"npm run start:organization\" \"npm run start:vendor\" \"npm run start:animal-enthusiast\" \"npm run start:admin\" \"npm run start:payment\" \"npm run start:video-call\" \"npm run start:media\" \"npm run start:gateway\" ",
+    "clean:modules": "rimraf client_service/node_modules auth_service/node_modules doctor_service/node_modules farmer_service/node_modules hospital_service/node_modules organization_service/node_modules vendor_service/node_modules animal_enth_service/node_modules admin_service/node_modules payment_service/node_modules video_call_service/node_modules media_service/node_modules gateway_service/node_modules"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "@types/axios": "^0.9.36",
+    "ajv": "^6.12.6",
+    "ajv-keywords": "^3.5.2",
+    "axios": "^1.9.0",
+    "concurrently": "^9.1.2",
+    "form-data": "^4.0.4",
+    "nodemodule": "^0.3.0",
+    "react-router-dom": "^7.6.0"
+  },
+  "devDependencies": {
+    "rimraf": "^6.0.1"
+  }
+}
