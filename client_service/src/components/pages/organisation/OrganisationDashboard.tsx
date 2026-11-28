@@ -1308,7 +1308,7 @@ const OrganisationDashboard: React.FC = () => {
                                     <td data-label="Id Image">{<img
                                       // src={`http://localhost:5000/uploads/${doctor.govt_id_image}`}
                                       src={`${process.env.REACT_APP_MEDIA_URL}${doctor.govt_id_image}`}
-                                      alt={'Governament ID Image'}
+                                      alt={'Government ID'}
                                       style={{ width: "100px", height: "100px", objectFit: "cover", borderRadius: "6px", }}
                                     />}</td>
 
