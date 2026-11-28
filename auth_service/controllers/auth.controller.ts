@@ -63,6 +63,12 @@ export const register = async (req: Request, res: Response): Promise<void> => {
 
     if (user_role === "doctor") {
       if (req.file) {
+        const mediaServiceToken = process.env.MEDIA_SERVICE_TOKEN;
+        if (!mediaServiceToken || mediaServiceToken.length < 32) {
+          res.status(503).json({ message: "Media service authentication is not configured" });
+          return;
+        }
+
         // Forward file to media service
         const formData = new FormData();
         formData.append("file", fs.createReadStream(req.file.path));
@@ -71,7 +77,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
           `${process.env.MEDIA_URL}?folder=auth`,
           formData,
           {
-            headers: formData.getHeaders(),
+            headers: { ...formData.getHeaders(), "x-media-service-token": mediaServiceToken },
           }
         );
         newUserData.govt_id_image = (mediaResponse as any).data.url;
@@ -117,7 +123,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error("Registration error:", error instanceof Error ? error.message : "Unknown error");
     res.status(500).json({ message: "Server error" });
   }
 };
