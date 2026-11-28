@@ -2,15 +2,21 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import { createServer } from "http";
-import { Server } from "socket.io";
+import { Server, Socket } from "socket.io";
+import jwt, { JwtPayload } from "jsonwebtoken";
 import SocketServer from "./socketHandle";
 import { connectDB } from "./config/dbConfig";
 import cookieParser from "cookie-parser";
 
 const corsOrigin = process.env.CORS_URL;
+const jwtSecret = process.env.JWT_SECRET;
 
 if (!corsOrigin) {
   throw new Error("CORS_URL must be configured with the trusted frontend origin");
+}
+
+if (!jwtSecret || jwtSecret.length < 32) {
+  throw new Error("JWT_SECRET must be configured with at least 32 characters");
 }
 
 const app = express();
@@ -27,6 +33,46 @@ app.use(cookieParser());
 app.get("/", (_req, res) => {
   res.status(200).send("Video call service is running");
 });
+
+const getCookieToken = (cookieHeader: string | undefined): string | undefined => {
+  if (!cookieHeader) return undefined;
+
+  const tokenCookie = cookieHeader
+    .split(";")
+    .map((cookie) => cookie.trim())
+    .find((cookie) => cookie.startsWith("token="));
+
+  return tokenCookie ? decodeURIComponent(tokenCookie.slice("token=".length)) : undefined;
+};
+
+const authenticateSocket = (socket: Socket, next: (error?: Error) => void): void => {
+  const authorization = socket.handshake.headers.authorization;
+  const bearerToken = authorization?.startsWith("Bearer ")
+    ? authorization.slice("Bearer ".length)
+    : undefined;
+  const token = socket.handshake.auth?.token as string | undefined
+    ?? bearerToken
+    ?? getCookieToken(socket.handshake.headers.cookie);
+
+  if (!token) {
+    next(new Error("Unauthorized"));
+    return;
+  }
+
+  try {
+    const decoded = jwt.verify(token, jwtSecret, { algorithms: ["HS256"] });
+    if (typeof decoded === "string" || typeof decoded.id !== "string" || !decoded.id) {
+      next(new Error("Unauthorized"));
+      return;
+    }
+
+    socket.data.userId = decoded.id;
+    socket.data.role = (decoded as JwtPayload).role;
+    next();
+  } catch {
+    next(new Error("Unauthorized"));
+  }
+};
 
 const startServer = async (): Promise<void> => {
   await connectDB();
@@ -47,8 +93,10 @@ const startServer = async (): Promise<void> => {
     path: "/socket.io",
   });
 
+  io.use(authenticateSocket);
+
   io.on("connection", (socket) => {
-    console.log("Video call client connected");
+    console.log("Authenticated video call client connected");
     SocketServer(socket, io);
   });
 
