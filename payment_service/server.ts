@@ -1,8 +1,6 @@
+import "dotenv/config";
 import app from "./app";
-import dotenv from "dotenv";
 import { connectDB } from "./config/dbConfig";
-
-dotenv.config();
 
 const startServer = async (): Promise<void> => {
   await connectDB();
