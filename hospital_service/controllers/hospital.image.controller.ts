@@ -19,6 +19,12 @@ export const uploadImages = async (req: Request, res: Response): Promise<void> =
       return;
     }
 
+    const mediaServiceToken = process.env.MEDIA_SERVICE_TOKEN;
+    if (!mediaServiceToken || mediaServiceToken.length < 32) {
+      res.status(503).json({ message: "Media service authentication is not configured" });
+      return;
+    }
+
     const uploadedImages: any[] = [];
 
     for (const file of files) {
@@ -29,7 +35,7 @@ export const uploadImages = async (req: Request, res: Response): Promise<void> =
         `${process.env.MEDIA_URL}?folder=hospital`,
         formData,
         {
-          headers: formData.getHeaders(),
+          headers: { ...formData.getHeaders(), "x-media-service-token": mediaServiceToken },
         }
       );
 
@@ -46,8 +52,8 @@ export const uploadImages = async (req: Request, res: Response): Promise<void> =
     res.json({ message: "Images uploaded successfully", images: savedImages });
 
   } catch (error) {
-    console.error("Upload error:", error);
-    res.status(500).json({ message: "Error uploading images", error });
+    console.error("Upload error:", error instanceof Error ? error.message : "Unknown error");
+    res.status(500).json({ message: "Error uploading images" });
   }
 };
 
