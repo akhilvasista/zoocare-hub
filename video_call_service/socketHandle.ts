@@ -4,6 +4,7 @@ interface OnlineUser {
   userId: string;
   name: string;
   socketId: string;
+  role: string;
 }
 
 interface CallSession {
@@ -26,11 +27,12 @@ const removeCallSession = (session: CallSession): void => {
 
 const SocketServer = (socket: Socket, io: Server): void => {
   const authenticatedUserId = socket.data.userId as string;
+  const authenticatedRole = socket.data.role as string;
 
   socket.emit("me", socket.id);
 
   socket.on("join", (user: { id?: string; name?: string } | undefined) => {
-    if (!authenticatedUserId) return;
+    if (!authenticatedUserId || !["farmer", "doctor"].includes(authenticatedRole)) return;
 
     socket.join(authenticatedUserId);
     const existingUserIndex = onlineUsers.findIndex(
@@ -41,6 +43,7 @@ const SocketServer = (socket: Socket, io: Server): void => {
       userId: authenticatedUserId,
       name: typeof user?.name === "string" ? user.name.slice(0, 100) : "",
       socketId: socket.id,
+      role: authenticatedRole,
     };
 
     if (existingUserIndex !== -1) {
@@ -59,6 +62,7 @@ const SocketServer = (socket: Socket, io: Server): void => {
   socket.on("callToUser", (data) => {
     if (
       !authenticatedUserId ||
+      authenticatedRole !== "farmer" ||
       !data ||
       typeof data.callToUserId !== "string" ||
       data.callToUserId === authenticatedUserId
@@ -67,7 +71,7 @@ const SocketServer = (socket: Socket, io: Server): void => {
     }
 
     const recipient = onlineUsers.find((user) => user.userId === data.callToUserId);
-    if (!recipient) return;
+    if (!recipient || recipient.role !== "doctor") return;
 
     const existingSession = findCallForUser(authenticatedUserId);
     const recipientSession = findCallForUser(data.callToUserId);
@@ -99,14 +103,15 @@ const SocketServer = (socket: Socket, io: Server): void => {
   });
 
   socket.on("reject-call", (data) => {
-    if (!authenticatedUserId || !data || typeof data.to !== "string") return;
+    if (!authenticatedUserId || authenticatedRole !== "doctor" || !data || typeof data.to !== "string") return;
 
     const session = findCallForUser(authenticatedUserId);
     if (
       !session ||
       session.status !== "pending" ||
       session.calleeId !== authenticatedUserId ||
-      session.callerId !== data.to
+      session.callerId !== data.to ||
+      onlineUsers.find((user) => user.userId === session.callerId)?.role !== "farmer"
     ) {
       return;
     }
@@ -118,14 +123,15 @@ const SocketServer = (socket: Socket, io: Server): void => {
   });
 
   socket.on("answerCall", (data) => {
-    if (!authenticatedUserId || !data || typeof data.to !== "string") return;
+    if (!authenticatedUserId || authenticatedRole !== "doctor" || !data || typeof data.to !== "string") return;
 
     const session = findCallForUser(authenticatedUserId);
     if (
       !session ||
       session.status !== "pending" ||
       session.calleeId !== authenticatedUserId ||
-      session.callerId !== data.to
+      session.callerId !== data.to ||
+      onlineUsers.find((user) => user.userId === session.callerId)?.role !== "farmer"
     ) {
       return;
     }
