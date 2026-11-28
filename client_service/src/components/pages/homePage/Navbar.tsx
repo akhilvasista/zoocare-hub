@@ -55,7 +55,7 @@ const Navbar: React.FC = () => {
   return (
     <nav className="main-navbar">
       <div className="navbar-container">
-          <img src={logo}/>
+          <img src={logo} alt="PraniMithra logo" />
         <div className="logo">
           <Link to="/">Prani <span>Mithra</span></Link>
         </div>
