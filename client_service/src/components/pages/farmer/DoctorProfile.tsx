@@ -310,7 +310,7 @@ const DoctorProfile: React.FC = () => {
   const auth = useContext(AuthContext);
   const farmer = auth?.user;
 
-  const fetchDoctor = async () => {
+  const fetchDoctor = useCallback(async () => {
     const res = await api.auth_api.get('/auth/get-doctors');
     const doc = (res as any).data.users.find((d: any) => d._id === id);
     setDoctor(doc);
