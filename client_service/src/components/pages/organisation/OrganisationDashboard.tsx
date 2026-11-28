@@ -1,4 +1,4 @@
-import React, { useState, useContext, useEffect } from 'react';
+import React, { useState, useContext, useEffect, useCallback } from 'react';
 import api from '../../../api/axiosConfig';
 import { AuthContext } from '../../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -135,7 +135,7 @@ const OrganisationDashboard: React.FC = () => {
   };
   const organisationId = context?.user?.id;
 
-  const fetchHospitals = async () => {
+  const fetchHospitals = useCallback(async () => {
     try {
       const res = await api.organization_api.get<GetHospitalResponse>(`/hospitals/get-hospitals/${organisationId}`);
       setHospitals(res.data.hospitals);
