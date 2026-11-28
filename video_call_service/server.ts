@@ -7,10 +7,16 @@ import SocketServer from "./socketHandle";
 import { connectDB } from "./config/dbConfig";
 import cookieParser from "cookie-parser";
 
+const corsOrigin = process.env.CORS_URL;
+
+if (!corsOrigin) {
+  throw new Error("CORS_URL must be configured with the trusted frontend origin");
+}
+
 const app = express();
 
 app.use(cors({
-  origin: process.env.CORS_URL,
+  origin: corsOrigin,
   credentials: true,
   methods: ["GET", "POST"],
   allowedHeaders: ["Content-Type", "Authorization"],
@@ -34,7 +40,7 @@ const startServer = async (): Promise<void> => {
   const io = new Server(httpServer, {
     pingTimeout: 60000,
     cors: {
-      origin: process.env.CORS_URL,
+      origin: corsOrigin,
       methods: ["GET", "POST"],
       credentials: true,
     },
