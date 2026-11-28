@@ -1,73 +1,77 @@
-// import multer from "multer";
-// import path from "path";
-// import fs from 'fs';
-
-// const uploadDir = path.join(__dirname, 'uploads');
-// if (!fs.existsSync(uploadDir)) {
-//   fs.mkdirSync(uploadDir);
-// }
-
-// const storage = multer.diskStorage({
-//   destination: (req, file, cb) => {
-//     cb(null, "uploads/");  // ensure this folder exists
-//   },
-//   filename: (req, file, cb) => {
-//     cb(null, Date.now() + "-" + file.originalname);
-//   },
-// });
-
-// const fileFilter = (req: any, file: any, cb: any) => {
-//   const fileTypes = /jpeg|jpg|png/;
-//   const extname = fileTypes.test(path.extname(file.originalname).toLowerCase());
-//   if (extname) return cb(null, true);
-//   cb(new Error("Only images are allowed"));
-// };
-
-// const upload = multer({ storage, fileFilter });
-
-// export default upload;
-
-
-
-import multer from "multer";
+import multer, { MulterError } from "multer";
+import { randomUUID } from "crypto";
+import fs from "fs";
 import path from "path";
-import fs from 'fs';
+import { Request, Response, NextFunction } from "express";
 
-// Ensure the uploads directory exists
-const uploadDir = path.join(__dirname, '..', 'uploads');
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-}
+const uploadDir = path.join(__dirname, "..", "uploads");
+
+fs.mkdirSync(uploadDir, { recursive: true });
+
+const allowedImageTypes: Record<string, string> = {
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".gif": "image/gif",
+};
 
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, uploadDir);  // use full path here
+  destination: (_req, _file, callback) => {
+    callback(null, uploadDir);
   },
-  filename: (req, file, cb) => {
-    cb(null, Date.now() + "-" + file.originalname);
+  filename: (_req, file, callback) => {
+    const extension = path.extname(file.originalname).toLowerCase();
+    callback(null, `${randomUUID()}${extension}`);
   },
 });
 
-const fileFilter = (req: any, file: any, cb: any) => {
-  const allowedTypes = /jpeg|jpg|png|webp|gif|jfif/;
-  const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
-  const mimetype = allowedTypes.test(file.mimetype);
+const fileFilter: multer.Options["fileFilter"] = (_req, file, callback) => {
+  const extension = path.extname(file.originalname).toLowerCase();
+  const expectedMimeType = allowedImageTypes[extension];
 
-  if (extname && mimetype) {
-    cb(null, true);
-  } else {
-    console.error(`Rejected file: ${file.originalname} (${file.mimetype})`);
-    cb(new Error("Only images are allowed (jpg, jpeg, png, webp, gif)"));
+  if (!expectedMimeType || file.mimetype.toLowerCase() !== expectedMimeType) {
+    callback(new Error("Unsupported image type"));
+    return;
   }
+
+  callback(null, true);
 };
 
 const upload = multer({
   storage,
   fileFilter,
   limits: {
-    fileSize: 5 * 1024 * 1024, // 5MB
-  }
+    fileSize: 5 * 1024 * 1024,
+    files: 1,
+    fields: 20,
+    parts: 21,
+  },
 });
 
-export default upload;
+export const uploadSingleImage = (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): void => {
+  upload.single("govt_id_image")(req, res, (error: unknown) => {
+    if (!error) {
+      next();
+      return;
+    }
 
+    if (error instanceof MulterError && error.code === "LIMIT_FILE_SIZE") {
+      res.status(413).json({ message: "Image must be 5 MB or smaller" });
+      return;
+    }
+
+    if (error instanceof MulterError) {
+      res.status(400).json({ message: "Invalid upload request" });
+      return;
+    }
+
+    res.status(400).json({
+      message: error instanceof Error ? error.message : "Invalid image upload",
+    });
+  });
+};
