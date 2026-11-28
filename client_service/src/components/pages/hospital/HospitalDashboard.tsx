@@ -1,5 +1,5 @@
 
-import React, { useState, useContext, useEffect } from 'react';
+import React, { useState, useContext, useEffect, useCallback } from 'react';
 import api from '../../../api/axiosConfig';
 import { AuthContext } from '../../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -91,7 +91,7 @@ const HospitalDashboard: React.FC = () => {
   };
 
 
-  const fetchDoctors = async () => {
+  const fetchDoctors = useCallback(async () => {
     try {
       const res = await api.hospital_api.get<GetDoctorResponse>(`/doctors/hospital/${HospitalId}`);
       console.log('Fetched hospitals:', res.data); // This should be an array
@@ -99,11 +99,11 @@ const HospitalDashboard: React.FC = () => {
     } catch (error) {
       console.error('Error fetching hospitals:', error);
     }
-  };
+  }, [HospitalId]);
 
   useEffect(() => {
     fetchDoctors();
-  }, []);
+  }, [fetchDoctors]);
 
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
