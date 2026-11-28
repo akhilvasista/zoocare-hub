@@ -26,6 +26,21 @@ export const register = async (req: Request, res: Response): Promise<void> => {
       organisation_id,
     } = req.body;
 
+    const allowedRegistrationRoles = [
+      "doctor",
+      "hospital",
+      "pharmacy",
+      "lab",
+      "organisation",
+      "vendor",
+      "Animal Enthusiasts",
+    ];
+
+    if (!allowedRegistrationRoles.includes(user_role)) {
+      res.status(400).json({ message: "Invalid registration role" });
+      return;
+    }
+
     const existingUser = await User.findOne({ user_email });
     if (existingUser) {
       res.status(400).json({ message: "User already exists" });
@@ -91,7 +106,14 @@ export const register = async (req: Request, res: Response): Promise<void> => {
 
     res.status(201).json({
       message: `${user_role} Registration successful`,
-      user,
+      user: {
+        id: user._id,
+        user_name: user.user_name,
+        user_email: user.user_email,
+        user_phone: user.user_phone,
+        user_role: user.user_role,
+        approved: user.approved,
+      },
     });
 
   } catch (error) {
@@ -103,8 +125,18 @@ export const register = async (req: Request, res: Response): Promise<void> => {
 
 export const updateUser = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { userId } = req.params; // assuming userId is passed in the URL
-    const { user_name, user_email, user_password, user_role, user_phone, city, taluk, district, state, country, pin_code, approved  } = req.body;
+    const { userId } = req.params;
+    const {
+      user_name,
+      user_email,
+      user_phone,
+      city,
+      taluk,
+      district,
+      state,
+      country,
+      pin_code,
+    } = req.body;
 
     const user = await User.findById(userId);
     if (!user) {
@@ -112,22 +144,34 @@ export const updateUser = async (req: Request, res: Response): Promise<void> => 
       return;
     }
 
-    // Update the user fields
-    user.user_name = user_name || user.user_name;
-    user.user_email = user_email || user.user_email;
-    user.user_password = user_password || user.user_password;
-    user.user_role = user_role || user.user_role;
-    user.user_phone = user_phone || user.user_phone;
-    user.city = city || user.city;
-    user.taluk = taluk || user.taluk;
-    user.district = district || user.district;
-    user.state = state || user.state;
-    user.country = country || user.country;
-    user.pin_code = pin_code || user.pin_code;
-    user.approved = approved || user.approved; // Only update if provided
+    if (user_name !== undefined) user.user_name = user_name;
+    if (user_email !== undefined) user.user_email = user_email;
+    if (user_phone !== undefined) user.user_phone = user_phone;
+    if (city !== undefined) user.city = city;
+    if (taluk !== undefined) user.taluk = taluk;
+    if (district !== undefined) user.district = district;
+    if (state !== undefined) user.state = state;
+    if (country !== undefined) user.country = country;
+    if (pin_code !== undefined) user.pin_code = pin_code;
     await user.save();
 
-    res.status(200).json({ message: "User updated successfully", user });
+    res.status(200).json({
+      message: "User updated successfully",
+      user: {
+        id: user._id,
+        user_name: user.user_name,
+        user_email: user.user_email,
+        user_phone: user.user_phone,
+        user_role: user.user_role,
+        city: user.city,
+        taluk: user.taluk,
+        district: user.district,
+        state: user.state,
+        country: user.country,
+        pin_code: user.pin_code,
+        approved: user.approved,
+      },
+    });
   } catch (error) {
     res.status(500).json({ message: "Server error", error });
   }
@@ -157,9 +201,9 @@ export const getUsersByRole = async (req: Request, res: Response): Promise<void>
     let users;
 
     if (role.toLowerCase() === "farmer") {
-      users = await Farmer.find();
+      users = await Farmer.find().select("-farmer_password");
     } else {
-      users = await User.find({ user_role: role });
+      users = await User.find({ user_role: role }).select("-user_password -govt_id");
     }
 
     if (!users || users.length === 0) {
@@ -181,7 +225,7 @@ export const getDoctors = async (req: Request, res: Response): Promise<void> => 
   try {
     // const { role } = req.params;
 
-    let users = await User.find({ user_role: "doctor" });
+    const users = await User.find({ user_role: "doctor" }).select("-user_password -govt_id");
 
     if (!users || users.length === 0) {
       res.status(404).json({ message: `No users found for role: doctor` });
@@ -201,7 +245,7 @@ export const getHospitals = async (req: Request, res: Response): Promise<void> =
   try {
     // const { role } = req.params;
 
-    let users = await User.find({ user_role: "hospital" });
+    const users = await User.find({ user_role: "hospital" }).select("-user_password -govt_id");
 
     if (!users || users.length === 0) {
       res.status(404).json({ message: `No users found for role: doctor` });
@@ -219,7 +263,7 @@ export const getHospitals = async (req: Request, res: Response): Promise<void> =
 
 export const getLabs = async (req: Request, res: Response) => {
   try {
-    const labs = await User.find({ user_role: 'lab' });
+    const labs = await User.find({ user_role: "lab" }).select("-user_password -govt_id");
     res.status(200).json({ message: 'Labs fetched successfully', users: labs });
   } catch (err) {
     console.error('Error fetching labs:', err);
@@ -250,7 +294,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     // Set the token in a secure cookie
     res.cookie("token", token, {
       httpOnly: true,
-      secure: false, // Ensure HTTPS in production
+      secure: process.env.NODE_ENV === "production",
       sameSite: "strict",
       maxAge: 24 * 60 * 60 * 1000, // 24 hours
     });
@@ -275,7 +319,7 @@ export const logout = (req: Request, res: Response): void => {
     // Clear the token cookie
     res.clearCookie("token", {
       httpOnly: true,
-      secure: false, // Set to true if using HTTPS in production
+      secure: process.env.NODE_ENV === "production",
       sameSite: "strict",
     });
 
