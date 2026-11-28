@@ -142,11 +142,11 @@ const OrganisationDashboard: React.FC = () => {
     } catch (error) {
       console.error('Error fetching Hospitals:', error);
     }
-  };
+  }, [organisationId]);
 
   useEffect(() => {
     fetchHospitals();
-  }, []);
+  }, [fetchHospitals]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
