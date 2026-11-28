@@ -2,6 +2,7 @@ import express from "express";
 import multer from "multer";
 import fs from "fs/promises";
 import path from "path";
+import { timingSafeEqual } from "crypto";
 import upload from "../middleware/upload";
 import { uploadFile } from "../controllers/media.controller";
 
@@ -37,9 +38,33 @@ const validateFileSignature = async (req: express.Request, res: express.Response
   }
 };
 
+const requireMediaServiceToken = (req: express.Request, res: express.Response, next: express.NextFunction): void => {
+  const configuredToken = process.env.MEDIA_SERVICE_TOKEN;
+  const suppliedToken = req.header("x-media-service-token");
+
+  if (!configuredToken || configuredToken.length < 32) {
+    res.status(503).json({ message: "Media service authentication is not configured" });
+    return;
+  }
+
+  if (!suppliedToken) {
+    res.status(401).json({ message: "Unauthorized" });
+    return;
+  }
+
+  const expected = Buffer.from(configuredToken);
+  const supplied = Buffer.from(suppliedToken);
+  if (expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) {
+    res.status(401).json({ message: "Unauthorized" });
+    return;
+  }
+
+  next();
+};
+
 const router = express.Router();
 
-router.post("/upload", (req, res, next) => {
+router.post("/upload", requireMediaServiceToken, (req, res, next) => {
   upload.single("file")(req, res, (error: unknown) => {
     if (!error) {
       next();
