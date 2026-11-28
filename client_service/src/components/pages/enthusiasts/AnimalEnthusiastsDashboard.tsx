@@ -1,4 +1,4 @@
-import React, { useState, useContext, useEffect } from 'react';
+import React, { useState, useContext, useEffect, useCallback } from 'react';
 import api from '../../../api/axiosConfig';
 import { AuthContext } from '../../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -36,7 +36,7 @@ const AnimalEnthusiasts: React.FC = () => {
     }
   };
 
-  const fetchEntries = async (type: 'Hospital' | 'Organisation') => {
+  const fetchEntries = useCallback(async (type: 'Hospital' | 'Organisation') => {
     try {
       const endpoint = type === 'Hospital' ? 'enthusist/hospitals' : 'enthusist/organisations';
       const response = await api.ae_api.get<Entry[]>(endpoint);
@@ -45,11 +45,11 @@ const AnimalEnthusiasts: React.FC = () => {
     } catch (err) {
       console.error(`Failed to fetch ${type.toLowerCase()}s`, err);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchEntries(entryType);
-  }, []);
+  }, [entryType, fetchEntries]);
 
 
   return (
