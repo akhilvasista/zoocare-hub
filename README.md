@@ -1,48 +1,84 @@
 # ZooCare Hub
 
-**Repository status:** Private and unreleased  
-**Ownership:** RSC Systems
+ZooCare Hub is an animal-care and blood-bank management platform designed to bring farmers, veterinarians, hospitals, organizations, vendors, animal enthusiasts, and administrators together through a connected web application.
 
-ZooCare Hub is an internal software product in development. This repository is intended for authorized project contributors only. Do not make the repository public, redistribute its source code, publish screenshots, or disclose implementation details without explicit approval from RSC Systems.
+The platform brings key animal-care workflows into one place, helping users connect with veterinary services, manage appointments, coordinate blood-donation activities, and communicate with the relevant participants.
 
-## Repository overview
+## Project overview
 
-The codebase contains a web client and a set of backend services for an animal-care and blood-bank platform. The repository is organized by application and service boundaries.
+ZooCare Hub follows a service-oriented architecture. A React-based web client communicates with backend services through an API gateway. Each service is responsible for a distinct area of the platform, keeping domain workflows organized and independently maintainable.
 
-## Main components
+## Key capabilities
 
-- `client_service/` — web client
-- `gateway_service/` — API gateway
-- `auth_service/` — authentication and identity workflows
-- `admin_service/` — administration workflows
-- `doctor_service/` — doctor workflows
-- `farmer_service/` — farmer workflows
-- `hospital_service/` — hospital workflows
-- `organization_service/` — organization workflows
-- `vendor_service/` — vendor workflows
-- `animal_enth_service/` — animal enthusiast workflows
-- `payment_service/` — payment-related workflows
-- `media_service/` — media handling
-- `video_call_service/` — video-call functionality
+- **User accounts and access:** Authentication and role-based experiences for the different platform participants.
+- **Veterinary care:** Doctor discovery, appointment booking, appointment management, and related farmer–doctor workflows.
+- **Animal blood-bank coordination:** Donor and blood-request workflows that help connect requests with relevant donors and medical professionals.
+- **Hospital and organization management:** Dedicated workflows for hospitals and organizations, including profile and gallery management.
+- **Vendor operations:** A dedicated area for vendor-related platform workflows.
+- **Animal enthusiast engagement:** Features and content for people interested in animal care and welfare.
+- **Payments:** Payment processing and appointment-related payment workflows.
+- **Media management:** Centralized handling of uploaded images and documents.
+- **Video consultations:** Real-time communication capabilities using Socket.IO.
+- **Administration:** Administrative workflows for managing platform activities.
 
-These names describe repository organization only; they are not a deployment or production-readiness statement.
+## Technology
 
-## Configuration and secrets
+The repository uses the following technologies across its client and services:
 
-- Never commit real `.env` files, credentials, private keys, tokens, or production configuration.
-- Obtain required configuration through an RSC-approved secure channel.
-- `MEDIA_SERVICE_TOKEN` must be a randomly generated secret of at least 32 characters and must be configured identically in the Media, Auth, Admin, Doctor, Farmer, Hospital, and Organization services. It authenticates internal service-to-service media uploads; do not expose it to the web client or commit it.
-- `PAYMENT_SERVICE_TOKEN` must be a separate randomly generated secret of at least 32 characters and must be configured identically in the Payment and Farmer services. It authenticates internal appointment-refund requests; do not expose it to the web client or commit it.
-- Keep sanitized variable-name templates in `.env.example` files only after they have been reviewed.
-- If a credential has ever been committed, removing the file from the latest revision is not sufficient. The credential owner must assess and rotate it, and repository history must be reviewed.
+- **Frontend:** React, TypeScript, and Axios
+- **Backend:** Node.js, Express, and TypeScript
+- **Database:** MongoDB with Mongoose
+- **Real-time communication:** Socket.IO
+- **Payments:** Razorpay integration
+- **Architecture:** API gateway with domain-focused backend services
 
-## Development workflow
+## Repository structure
 
-- Create focused feature or maintenance branches from `main`.
-- Keep changes scoped and reviewable.
-- Run the relevant service checks before opening a pull request.
-- Do not merge changes or alter deployment configuration without the appropriate project review.
+| Directory | Responsibility |
+| --- | --- |
+| `client_service/` | Web application used by platform participants |
+| `gateway_service/` | API gateway and routing to backend services |
+| `auth_service/` | Authentication and identity workflows |
+| `admin_service/` | Administrative workflows |
+| `doctor_service/` | Doctor and veterinary-care workflows |
+| `farmer_service/` | Farmer and animal-owner workflows |
+| `hospital_service/` | Hospital workflows |
+| `organization_service/` | Organization workflows |
+| `vendor_service/` | Vendor workflows |
+| `animal_enth_service/` | Animal enthusiast workflows |
+| `payment_service/` | Payment and refund processing |
+| `media_service/` | Image and document upload handling |
+| `video_call_service/` | Real-time video-call and call-session functionality |
 
-## Release status
+## How the services fit together
 
-This product has not been released. This README is internal project documentation and is not approval to publish the repository or any part of the product.
+1. Users interact with ZooCare Hub through the web client.
+2. The client sends requests to the API gateway.
+3. The gateway routes requests to the service responsible for the relevant domain.
+4. Backend services manage their workflows and persist application data in MongoDB.
+5. Supporting services provide shared capabilities such as payments, media handling, and real-time communication.
+
+## Running the project locally
+
+The repository contains root-level scripts for installing dependencies and starting the client and backend services.
+
+1. Install a compatible version of Node.js and npm.
+2. Configure the environment variables required by the individual services.
+3. From the repository root, install the service dependencies:
+
+   ```bash
+   npm run nodemodule
+   ```
+
+4. Start the client and services:
+
+   ```bash
+   npm start
+   ```
+
+Individual services can also be started using their corresponding root-level scripts, such as `npm run start:client`, `npm run start:auth`, or `npm run start:gateway`.
+
+## Project structure and development
+
+The codebase is organized around clear service responsibilities. When working on the project, keep changes scoped to the relevant service, follow the existing conventions, and update related client or service contracts when an API changes.
+
