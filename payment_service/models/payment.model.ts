@@ -10,7 +10,7 @@ export interface IPayment extends Document {
   createdAt: Date;
   farmer_id: string;
   refund_id?: string;
-  refund_status?: "initiated" | "processed" | "failed";
+  refund_status?: "processing" | "initiated" | "processed" | "failed";
 }
 
 const PaymentSchema = new Schema<IPayment>({
@@ -23,7 +23,7 @@ const PaymentSchema = new Schema<IPayment>({
   createdAt: { type: Date, default: Date.now },
   farmer_id: {type: String, required: true},
   refund_id: { type: String },
-  refund_status: { type: String, enum: ["initiated", "processed", "failed"] }
+  refund_status: { type: String, enum: ["processing", "initiated", "processed", "failed"] }
 });
 
 export const PaymentModel = mongoose.model<IPayment>("Payment", PaymentSchema);
