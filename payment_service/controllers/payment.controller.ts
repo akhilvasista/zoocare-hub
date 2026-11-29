@@ -102,8 +102,9 @@ export const paymentVerification = async (req: PaymentConfirmRequestInventory, r
     return;
   }
 
+  let claimedPayment: Awaited<ReturnType<typeof PaymentModel.findOneAndUpdate>> = null;
+
   try {
-    // Never select a farmer's most recent payment: it may belong to another appointment.
     const payment = await PaymentModel.findOne({
       farmer_id,
       razorpay_payment_id,
@@ -115,18 +116,31 @@ export const paymentVerification = async (req: PaymentConfirmRequestInventory, r
       return;
     }
 
-    if (payment.refund_id || payment.refund_status === "initiated" || payment.refund_status === "processed") {
-      res.status(409).json({ message: "A refund has already been initiated for this payment" });
+    // Atomically claim the refund so duplicate requests cannot refund twice.
+    claimedPayment = await PaymentModel.findOneAndUpdate(
+      {
+        _id: payment._id,
+        $or: [
+          { refund_status: { $exists: false } },
+          { refund_status: "failed" },
+        ],
+      },
+      { $set: { refund_status: "processing" } },
+      { new: true }
+    );
+
+    if (!claimedPayment) {
+      res.status(409).json({ message: "A refund is already in progress or has been initiated" });
       return;
     }
 
-    const refund = await instance.payments.refund(payment.razorpay_payment_id, {
-      amount: payment.amount,
+    const refund = await instance.payments.refund(claimedPayment.razorpay_payment_id, {
+      amount: claimedPayment.amount,
     });
 
-    payment.refund_id = refund.id;
-    payment.refund_status = "initiated";
-    await payment.save();
+    claimedPayment.refund_id = refund.id;
+    claimedPayment.refund_status = "initiated";
+    await claimedPayment.save();
 
     res.status(200).json({
       message: "Refund initiated",
@@ -134,6 +148,12 @@ export const paymentVerification = async (req: PaymentConfirmRequestInventory, r
       appointment_id,
     });
   } catch (error) {
+    if (claimedPayment) {
+      claimedPayment.refund_status = "failed";
+      await claimedPayment.save().catch((saveError) => {
+        console.error("Failed to record refund failure:", saveError);
+      });
+    }
     console.error("Refund failed:", error);
     res.status(500).json({ message: "Refund could not be initiated" });
   }
