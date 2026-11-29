@@ -6,7 +6,6 @@ import { DoctorModel } from "../models/doctor.model";
 export const bookAppointment = async (req: BookAppointment, res: Response): Promise<void> => {
   const { doctorId, start_date, start_time, end_date, end_time, farmerName, farmerContact, type,species, praniAadharNumber, } = req.body;
   const farmerId = req.user._id;
-  console.log(doctorId);
   
   // Check slot exists
   const doctor = await DoctorModel.findOne({ user: doctorId });
@@ -83,7 +82,6 @@ export const getAppointmentsByDate = async (req: BookAppointment, res: Response)
   } catch (error) {
     res.status(500).json({
       message: "Failed to fetch appointments",
-      error,
     });
   }
 };
