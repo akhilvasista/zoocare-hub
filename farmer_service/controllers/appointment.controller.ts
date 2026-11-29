@@ -8,7 +8,6 @@ import axios from 'axios';
 export const bookAppointment = async (req: BookAppointment, res: Response): Promise<void> => {
   const { doctorId, start_date, start_time, end_date, end_time, farmerName, farmerContact, type,species, praniAadharNumber, razorpay_payment_id, healthRecord,} = req.body;
   const farmerId = req.user._id;
-  console.log(doctorId);
   
   // Check slot exists
   const doctor = await DoctorModel.findOne({ user: doctorId });
@@ -68,10 +67,13 @@ export const getAppointmentsByDate = async (req: BookAppointment, res: Response)
   const { doctorId, start_date } = req.params;
 
   try {
+    // Farmers only need slot occupancy to choose an available appointment.
+    // Do not expose other farmers' contact details, identifiers, or health records.
     const appointments = await AppointmentModel.find({
       doctorId,
       start_date,
-    }).populate("doctorId", "user_name user_email") // optional populate doctor info
+    })
+      .select("doctorId start_date start_time end_date end_time status")
       .sort({ start_time: 1 });
 
     res.status(200).json({
