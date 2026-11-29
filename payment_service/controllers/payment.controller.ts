@@ -87,72 +87,54 @@ export const paymentVerification = async (req: PaymentConfirmRequestInventory, r
 };
 
 
-// export const refundPayment = async (req: Request, res: Response):Promise<void> => {
-//   const { paymentId } = req.body;
+// export const refundPayment = async (req: Request, res: Response): Promise<void> => {
+  const { farmer_id, appointment_id, razorpay_payment_id } = req.body;
 
-//   try {
-//     const payment = await PaymentModel.findOne({ razorpay_payment_id: paymentId });
-
-//     if (!payment || payment.status !== 'success') {
-//       res.status(404).json({ message: 'Valid successful payment not found' });
-//       return 
-//     }
-
-//     const refund = await instance.payments.refund(paymentId, {
-//       amount: payment.amount, // full refund
-//     });
-
-//     payment.refund_id = refund.id;
-//     payment.refund_status = 'initiated';
-//     await payment.save();
-
-//     res.status(200).json({
-//       message: 'Refund initiated successfully',
-//       refundId: refund.id,
-//       refund
-//     });
-//   } catch (error: any) {
-//     console.error('Refund error:', error);
-//     res.status(500).json({ message: 'Refund failed', error: error.message });
-//   }
-// };
-
-
-
-
-// POST /api/payment/refund
-export const refundPayment = async (req: Request, res: Response):Promise<void> => {
-  const { farmer_id, appointment_id } = req.body;
+  if (
+    typeof farmer_id !== "string" ||
+    typeof appointment_id !== "string" ||
+    typeof razorpay_payment_id !== "string" ||
+    !farmer_id.trim() ||
+    !appointment_id.trim() ||
+    !razorpay_payment_id.trim()
+  ) {
+    res.status(400).json({ message: "A farmer, appointment, and payment reference are required" });
+    return;
+  }
 
   try {
-    // 1. Find the payment by farmer_id or appointment_id
+    // Never select a farmer's most recent payment: it may belong to another appointment.
     const payment = await PaymentModel.findOne({
       farmer_id,
-      status: 'success'
-    }).sort({ createdAt: -1 });
-
-    if (!payment) {
-      res.status(404).json({ message: 'Payment not found' });
-      return 
-    }
-
-    // 2. Initiate refund
-    const refund = await instance.payments.refund(payment.razorpay_payment_id, {
-      amount: payment.amount
+      razorpay_payment_id,
+      status: "success",
     });
 
-    // 3. Update DB
+    if (!payment) {
+      res.status(404).json({ message: "Matching successful payment not found" });
+      return;
+    }
+
+    if (payment.refund_id || payment.refund_status === "initiated" || payment.refund_status === "processed") {
+      res.status(409).json({ message: "A refund has already been initiated for this payment" });
+      return;
+    }
+
+    const refund = await instance.payments.refund(payment.razorpay_payment_id, {
+      amount: payment.amount,
+    });
+
     payment.refund_id = refund.id;
-    payment.refund_status = 'initiated';
+    payment.refund_status = "initiated";
     await payment.save();
 
     res.status(200).json({
-      message: 'Refund initiated',
-      refund_id: refund.id
+      message: "Refund initiated",
+      refund_id: refund.id,
+      appointment_id,
     });
-
-  } catch (error: any) {
-    console.error('Refund failed:', error);
-    res.status(500).json({ message: 'Refund error', error: error.message });
+  } catch (error) {
+    console.error("Refund failed:", error);
+    res.status(500).json({ message: "Refund could not be initiated" });
   }
 };
