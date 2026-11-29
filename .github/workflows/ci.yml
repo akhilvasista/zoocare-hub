@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -130,3 +130,36 @@ jobs:
         with:
           name: dependency-lock-root
           path: package-lock.json
+
+  commit-lockfiles:
+    name: Commit refreshed dependency lockfiles
+    runs-on: ubuntu-latest
+    needs: [frontend, backend, root-dependencies]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download refreshed lockfiles
+        uses: actions/download-artifact@v4
+        with:
+          pattern: dependency-lock-*
+          path: lock-artifacts
+      - name: Commit lockfile updates
+        run: |
+          set -e
+          cp lock-artifacts/dependency-lock-root/package-lock.json package-lock.json
+          cp lock-artifacts/dependency-lock-client-service/package-lock.json client_service/package-lock.json
+          for service in auth_service farmer_service doctor_service admin_service hospital_service organization_service vendor_service animal_enth_service payment_service gateway_service media_service video_call_service; do
+            cp "lock-artifacts/dependency-lock-$service/package-lock.json" "$service/package-lock.json"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json client_service/package-lock.json */package-lock.json
+          if git diff --cached --quiet; then
+            echo "All refreshed dependency lockfiles are already committed."
+          else
+            git commit -m "chore(deps): commit refreshed dependency lockfiles"
+            git push
+          fi
