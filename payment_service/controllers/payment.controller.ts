@@ -87,7 +87,7 @@ export const paymentVerification = async (req: PaymentConfirmRequestInventory, r
 };
 
 
-// export const refundPayment = async (req: Request, res: Response): Promise<void> => {
+export const refundPayment = async (req: Request, res: Response): Promise<void> => {
   const { farmer_id, appointment_id, razorpay_payment_id } = req.body;
 
   if (
@@ -102,7 +102,7 @@ export const paymentVerification = async (req: PaymentConfirmRequestInventory, r
     return;
   }
 
-  let claimedPayment: Awaited<ReturnType<typeof PaymentModel.findOneAndUpdate>> = null;
+  let claimedPayment: import("../models/payment.model").IPayment | null = null;
 
   try {
     const payment = await PaymentModel.findOne({
