@@ -92,10 +92,10 @@ export const getAppointmentsByDoctor = async (req: BookAppointment, res: Respons
   const { doctorId } = req.params;
 
   try {
-    const appointments = await AppointmentModel.find({
-      doctorId,
-    }).populate("doctorId", "user_name user_email") // optional populate doctor info
-      .sort({ start_time: 1 });
+    // This endpoint is used for slot discovery; expose occupancy only.
+    const appointments = await AppointmentModel.find({ doctorId })
+      .select("doctorId start_date start_time end_date end_time status")
+      .sort({ start_date: 1, start_time: 1 });
 
     res.status(200).json({
       message: "Appointments fetched successfully",
