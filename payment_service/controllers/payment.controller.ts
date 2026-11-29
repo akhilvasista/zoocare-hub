@@ -148,13 +148,14 @@ export const refundPayment = async (req: Request, res: Response): Promise<void> 
       appointment_id,
     });
   } catch (error) {
-    if (claimedPayment) {
-      claimedPayment.refund_status = "failed";
-      await claimedPayment.save().catch((saveError) => {
-        console.error("Failed to record refund failure:", saveError);
-      });
-    }
-    console.error("Refund failed:", error);
-    res.status(500).json({ message: "Refund could not be initiated" });
+    // A timeout or provider error can occur after Razorpay accepted the refund.
+    // Keep the atomic claim in "processing" until reconciliation confirms the
+    // provider outcome; releasing it here could allow a duplicate refund.
+    console.error("Refund outcome requires reconciliation:", error);
+    res.status(202).json({
+      message: "Refund outcome is being verified; do not retry automatically",
+      refundStatus: "processing",
+      appointment_id,
+    });
   }
 };
