@@ -115,30 +115,41 @@ export const getAppointmentsByDoctor = async (req: BookAppointment, res: Respons
 
 export const getAppointmentsByFarmer = async (req: BookAppointment, res: Response): Promise<void> => {
   const { farmerId } = req.params;
+  const doctorId = String(req.user?._id ?? "");
+
+  if (!doctorId) {
+    res.status(401).json({ message: "Authentication required" });
+    return;
+  }
 
   try {
+    // A doctor may access a farmer's appointment records only after an
+    // appointment relationship with that farmer has been established.
+    const hasAppointment = await AppointmentModel.exists({
+      farmer_id: farmerId,
+      doctorId,
+    });
+
+    if (!hasAppointment) {
+      res.status(404).json({ message: "Farmer appointment not found" });
+      return;
+    }
+
     const appointments = await AppointmentModel.find({
       farmer_id: farmerId,
-      
-    })
-      
-    .populate({
-    path: "doctorId",
-    model: 'User',
-    select: "user_name specialization city taluk district state country pin_code"
-    })
-
-// console.log("Populated Appointments:", JSON.stringify(appointments, null, 2));
+      doctorId,
+    }).populate({
+      path: "doctorId",
+      model: "User",
+      select: "user_name specialization city taluk district state country pin_code",
+    });
 
     res.status(200).json({
       message: "Appointments fetched successfully",
       appointments,
     });
   } catch (error) {
-    res.status(500).json({
-      message: "Failed to fetch appointments",
-      error,
-    });
+    res.status(500).json({ message: "Failed to fetch appointments" });
   }
 };
 
