@@ -203,21 +203,35 @@ export const cancelAppointment = async (req: BookAppointment, res: Response): Pr
       return;
     }
 
-    // Step 2: Notify payment service for refund
+    // Step 2: Request a refund for this appointment's exact verified payment.
+    let refundInitiated = false;
     try {
+      const serviceToken = process.env.PAYMENT_SERVICE_TOKEN;
+      if (!serviceToken || serviceToken.length < 32) {
+        throw new Error("Payment service authentication is not configured");
+      }
+
       await axios.post(`${process.env.SERVER_URL}/pay/api/payment/refund`, {
         farmer_id: updatedAppointment.farmer_id,
         appointment_id: updatedAppointment._id,
-        // amount: updatedAppointment.amountPaid, // optional
+        razorpay_payment_id: updatedAppointment.razorpay_payment_id,
+      }, {
+        headers: { "x-payment-service-token": serviceToken },
       });
-    } catch (refundErr: any) {
-      console.error('Failed to trigger refund:', refundErr.response?.data || refundErr.message);
-      // You can still proceed, or flag refund as pending
+      refundInitiated = true;
+    } catch (refundErr: unknown) {
+      const message = axios.isAxiosError(refundErr)
+        ? refundErr.response?.data || refundErr.message
+        : refundErr instanceof Error ? refundErr.message : "Unknown error";
+      console.error("Failed to initiate appointment refund:", message);
     }
 
     res.status(200).json({
       success: true,
-      message: 'Appointment cancelled and refund initiated',
+      message: refundInitiated
+        ? "Appointment cancelled and refund initiated"
+        : "Appointment cancelled; refund is pending and may require support",
+      refundStatus: refundInitiated ? "initiated" : "pending",
       data: updatedAppointment
     });
 
