@@ -1205,7 +1205,7 @@ const FarmerDashboard: React.FC = () => {
                         <strong>{selectedAnimal.breed}</strong>
                         <strong>{selectedAnimal.age}</strong>
                         <strong>{selectedAnimal.bloodGroup}</strong>
-                        <strong>{farmer}</strong>
+                        <strong>{context?.user?.name || context?.user?.fullName || 'Animal Guardian'}</strong>
                       </div>
                     </div>
                   </div>
