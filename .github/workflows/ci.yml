@@ -4,9 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches:
-      - main
-      - chore/repository-professionalization
+    branches: [main]
 
 permissions:
   contents: read
