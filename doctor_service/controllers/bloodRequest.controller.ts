@@ -40,7 +40,7 @@
 
 //     res.status(201).json({ message: 'Blood request submitted successfully', request: newRequest });
 //   } catch (err) {
-//     console.error('Error saving blood request:', err);
+//     console.error('Error saving blood request:', err instanceof Error ? err.message : 'Unknown error');
 //     res.status(500).json({ message: 'Server error' });
 //   }
 // };
@@ -85,13 +85,19 @@ export const createBloodRequest = async (req: Request, res: Response) => {
 
     // If optional image is uploaded, forward it to media service
     if (file) {
+      const mediaServiceToken = process.env.MEDIA_SERVICE_TOKEN;
+      if (!mediaServiceToken || mediaServiceToken.length < 32) {
+        res.status(503).json({ message: "Media service authentication is not configured" });
+        return;
+      }
+
       const formData = new FormData();
       formData.append('file', fs.createReadStream(file.path));
 
       const mediaResponse = await axios.post(
         `${process.env.MEDIA_URL}?folder=bloodrequest`,
         formData,
-        { headers: formData.getHeaders() }
+        { headers: { ...formData.getHeaders(), "x-media-service-token": mediaServiceToken } }
       );
 
       imagePath = (mediaResponse as any).data.url;

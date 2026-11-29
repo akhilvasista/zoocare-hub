@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useContext } from 'react';
+import React, { useEffect, useState, useContext, useCallback } from 'react';
 import api from '../../../api/axiosConfig';
 import { AuthContext } from '../../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -70,42 +70,44 @@ const OrderDashboard: React.FC = () => {
   const context = useContext(AuthContext);
   const navigate = useNavigate();
 
-  const fetchOrders = async () => {
+  const productId = products.map(product => ({
+    label: product.product_name,
+    value: product._id,
+    price: product.price,
+  }));
+
+  const fetchOrders = useCallback(async () => {
     try {
       const res = await api.vendor_api.get<GetOrdersResponse>('/vendor/order/vendor-orders');
       setOrders(res.data);
     } catch (error) {
       console.error('Error fetching orders:', error);
     }
-  };
+  }, []);
 
-  const fetchFarmers = async () => {
+  const fetchFarmers = useCallback(async () => {
     try {
       const res = await api.auth_api.get<GetFarmersResponse>('/auth/get-users/farmer'); // Assuming you have an endpoint to get farmers
       setFarmers(res.data.users || []);
-      console.log(farmers);
-      
     } catch (error) {
       console.error('Error fetching farmers:', error);
     }
-  };
+  }, []);
 
-    const fetchProducts = async () => {
+    const fetchProducts = useCallback(async () => {
     try {
       const res = await api.vendor_api.get<GetProductsResponse>('/vendor/inventory/products');
-      console.log(products);
       setProducts(res.data);
-      
     } catch (error) {
       console.error('Error fetching products:', error);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchOrders();
     fetchFarmers();
     fetchProducts();
-  }, []);
+  }, [fetchOrders, fetchFarmers, fetchProducts]);
 
   useEffect(() => {
     const totalPrice = formData.products.reduce((acc, curr) => {
@@ -119,7 +121,7 @@ const OrderDashboard: React.FC = () => {
         price: totalPrice
     }));
 
-    }, [formData.products, products]);
+    }, [formData.products, products, productId]);
 
   const handleLogout = () => {
     if (context) {
@@ -216,11 +218,6 @@ const OrderDashboard: React.FC = () => {
     }));
 
 
-    const productId = products.map(product => ({
-        label: product.product_name,
-        value: product._id,
-        price: product.price
-    }));
 
     const customStyles = {
         control: (provided: any) => ({

@@ -8,7 +8,6 @@ import axios from 'axios';
 export const bookAppointment = async (req: BookAppointment, res: Response): Promise<void> => {
   const { doctorId, start_date, start_time, end_date, end_time, farmerName, farmerContact, type,species, praniAadharNumber, razorpay_payment_id, healthRecord,} = req.body;
   const farmerId = req.user._id;
-  console.log(doctorId);
   
   // Check slot exists
   const doctor = await DoctorModel.findOne({ user: doctorId });
@@ -68,10 +67,13 @@ export const getAppointmentsByDate = async (req: BookAppointment, res: Response)
   const { doctorId, start_date } = req.params;
 
   try {
+    // Farmers only need slot occupancy to choose an available appointment.
+    // Do not expose other farmers' contact details, identifiers, or health records.
     const appointments = await AppointmentModel.find({
       doctorId,
       start_date,
-    }).populate("doctorId", "user_name user_email") // optional populate doctor info
+    })
+      .select("doctorId start_date start_time end_date end_time status")
       .sort({ start_time: 1 });
 
     res.status(200).json({
@@ -90,10 +92,10 @@ export const getAppointmentsByDoctor = async (req: BookAppointment, res: Respons
   const { doctorId } = req.params;
 
   try {
-    const appointments = await AppointmentModel.find({
-      doctorId,
-    }).populate("doctorId", "user_name user_email") // optional populate doctor info
-      .sort({ start_time: 1 });
+    // This endpoint is used for slot discovery; expose occupancy only.
+    const appointments = await AppointmentModel.find({ doctorId })
+      .select("doctorId start_date start_time end_date end_time status")
+      .sort({ start_date: 1, start_time: 1 });
 
     res.status(200).json({
       message: "Appointments fetched successfully",
@@ -109,7 +111,12 @@ export const getAppointmentsByDoctor = async (req: BookAppointment, res: Respons
 
 
 export const getAppointmentsByFarmer = async (req: BookAppointment, res: Response): Promise<void> => {
-  const { farmerId } = req.params;
+  const farmerId = String(req.user?._id ?? "");
+
+  if (!farmerId) {
+    res.status(401).json({ message: "Authentication required" });
+    return;
+  }
 
   try {
     const appointments = await AppointmentModel.find({
@@ -179,32 +186,52 @@ export const cancelAppointment = async (req: BookAppointment, res: Response): Pr
     const { id } = req.params;
 
     // Step 1: Cancel the appointment
-    const updatedAppointment = await AppointmentModel.findByIdAndUpdate(
-      id,
-      { status: 'cancelled' },
+    const farmerId = String(req.user?._id ?? "");
+    if (!farmerId) {
+      res.status(401).json({ success: false, message: "Authentication required" });
+      return;
+    }
+
+    const updatedAppointment = await AppointmentModel.findOneAndUpdate(
+      { _id: id, farmer_id: farmerId, status: "booked" },
+      { status: "cancelled" },
       { new: true, runValidators: true }
-    ).populate('doctorId', 'user_name specialization');
+    ).populate("doctorId", "user_name specialization");
 
     if (!updatedAppointment) {
       res.status(404).json({ success: false, message: 'Appointment not found' });
       return;
     }
 
-    // Step 2: Notify payment service for refund
+    // Step 2: Request a refund for this appointment's exact verified payment.
+    let refundInitiated = false;
     try {
+      const serviceToken = process.env.PAYMENT_SERVICE_TOKEN;
+      if (!serviceToken || serviceToken.length < 32) {
+        throw new Error("Payment service authentication is not configured");
+      }
+
       await axios.post(`${process.env.SERVER_URL}/pay/api/payment/refund`, {
         farmer_id: updatedAppointment.farmer_id,
         appointment_id: updatedAppointment._id,
-        // amount: updatedAppointment.amountPaid, // optional
+        razorpay_payment_id: updatedAppointment.razorpay_payment_id,
+      }, {
+        headers: { "x-payment-service-token": serviceToken },
       });
-    } catch (refundErr: any) {
-      console.error('Failed to trigger refund:', refundErr.response?.data || refundErr.message);
-      // You can still proceed, or flag refund as pending
+      refundInitiated = true;
+    } catch (refundErr: unknown) {
+      const message = axios.isAxiosError(refundErr)
+        ? refundErr.response?.data || refundErr.message
+        : refundErr instanceof Error ? refundErr.message : "Unknown error";
+      console.error("Failed to initiate appointment refund:", message);
     }
 
     res.status(200).json({
       success: true,
-      message: 'Appointment cancelled and refund initiated',
+      message: refundInitiated
+        ? "Appointment cancelled and refund initiated"
+        : "Appointment cancelled; refund is pending and may require support",
+      refundStatus: refundInitiated ? "initiated" : "pending",
       data: updatedAppointment
     });
 
@@ -222,8 +249,14 @@ export const completeAppointment = async (req: Request, res: Response): Promise<
   try {
     const { id } = req.params;
 
-    const updatedAppointment = await AppointmentModel.findByIdAndUpdate(
-      id,
+    const farmerId = String((req as BookAppointment).user?._id ?? "");
+    if (!farmerId) {
+      res.status(401).json({ success: false, message: "Authentication required" });
+      return;
+    }
+
+    const updatedAppointment = await AppointmentModel.findOneAndUpdate(
+      { _id: id, farmer_id: farmerId, status: "booked" },
       { status: "completed" },
       { new: true, runValidators: true }
     ).populate("doctorId", "user_name specialization");

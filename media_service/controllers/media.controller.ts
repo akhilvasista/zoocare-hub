@@ -5,15 +5,11 @@ export const uploadFile = (req: Request, res: Response) => {
     return res.status(400).json({ message: "No file uploaded" });
   }
 
-  console.log("Uploaded file:", req.file);
+  const folder = typeof req.query.folder === "string" ? req.query.folder : "others";
+  const fileUrl = `/uploads/${encodeURIComponent(folder)}/${encodeURIComponent(req.file.filename)}`;
 
-  // Retrieve folder from body — fallback to 'others' if not provided
-  const folder = req.query.folder || 'others';
-
-  const fileUrl = `/uploads/${folder}/${req.file.filename}`;
-
-  res.status(200).json({
+  return res.status(201).json({
     message: "File uploaded successfully",
-    url: fileUrl
+    url: fileUrl,
   });
 };

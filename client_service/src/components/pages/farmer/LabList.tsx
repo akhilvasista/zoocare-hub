@@ -218,9 +218,9 @@ const LabList: React.FC = () => {
   useEffect(() => {
   if (!animal) {
     setToast({ type: "error", message: "No animal selected for the blood typing request" });
-    navigate('/farmer'); // or wherever fallback should go
+    navigate('/farmer');
   }
-}, []);
+}, [animal, navigate]);
 
   const handleBookTest = async (labId: string) => {
   if (!animal) {

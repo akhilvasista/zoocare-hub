@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect, useContext, useCallback } from 'react';
 import api from '../../../api/axiosConfig';
 import { AuthContext } from '../../../context/AuthContext';
 import { Link } from 'react-router-dom';
@@ -19,26 +19,23 @@ const HospitalAddDesc: React.FC = () => {
 
     const [showConfirmModal, setShowConfirmModal] = useState(false);
     const [deleteId, setDeleteId] = useState<string | null>(null);
-
+    const context = useContext(AuthContext);
+    const organisationId = context?.user?.id;
 
     // const fetchMessages = async () => {
     //     const res = await api.get<Message[]>('/hospital');
     //     setMessages(res.data);
     // };
 
-    const fetchMessages = async () => {
+    const fetchMessages = useCallback(async () => {
         if (!organisationId) return;
         const res = await api.hospital_api.get<Message[]>(`/hospital?organisation_id=${organisationId}`);
         setMessages(res.data);
-    };
-
+    }, [organisationId]);
 
     useEffect(() => {
         fetchMessages();
-    }, []);
-
-    const context = useContext(AuthContext);
-    const organisationId = context?.user?.id;
+    }, [fetchMessages]);
 
     const handleSubmit = async () => {
         if (!text.trim()) return;

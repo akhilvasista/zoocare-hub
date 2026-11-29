@@ -1,43 +1,34 @@
 import { Response, NextFunction } from "express";
-import jwt from "jsonwebtoken";
 import User from "../models/user.model";
 import { AuthRequest } from "../interfaces/user/user.reqType";
 import { AuthRequestFarmer } from "../interfaces/farmer/farmer.reqType";
-import Farmer from '../models/farmer.model';
-import { CreateOrderRequest } from "../interfaces/order/order.reqType";
-import { AuthRequestInventory } from "../interfaces/inventory/inventory.reqType";
-// import { OrganisationModel } from "../models/organisation.model";
+import Farmer from "../models/farmer.model";
+import { verifyToken } from "../Utils/jwt.util";
 
 export const protect = async (
   req: AuthRequest,
   res: Response,
   next: NextFunction
 ): Promise<void> => {
-  // Extract token from cookies
-  const token = req.cookies.token; // Use cookie-parser to access cookies [[9]]
+  const token = req.cookies?.token;
+
   if (!token) {
     res.status(401).json({ message: "No token provided" });
     return;
   }
 
   try {
-    // Verify token
-    const decoded = jwt.verify(token, process.env.JWT_SECRET as string) as {
-      id: string;
-      role: string;
-    };
-
-    // Find user by ID from token
+    const decoded = verifyToken(token);
     const user = await User.findById(decoded.id);
+
     if (!user) {
       res.status(404).json({ message: "User not found" });
       return;
     }
 
-    // Attach user and role to request
     req.user = user;
     next();
-  } catch (error) {
+  } catch {
     res.status(401).json({ message: "Invalid or expired token" });
   }
 };
@@ -47,31 +38,25 @@ export const protectFarmer = async (
   res: Response,
   next: NextFunction
 ): Promise<void> => {
-  // Extract token from cookies
-  const token = req.cookies.token; // Use cookie-parser to access cookies [[9]]
+  const token = req.cookies?.token;
+
   if (!token) {
     res.status(401).json({ message: "No token provided" });
     return;
   }
 
   try {
-    // Verify token
-    const decoded = jwt.verify(token, process.env.JWT_SECRET as string) as {
-      id: string;
-      role: string;
-    };
+    const decoded = verifyToken(token);
+    const farmer = await Farmer.findById(decoded.id);
 
-    // Find user by ID from token
-    const user = await Farmer.findById(decoded.id);
-    if (!user) {
-      res.status(404).json({ message: "User not found" });
+    if (!farmer) {
+      res.status(404).json({ message: "Farmer not found" });
       return;
     }
 
-    // Attach user and role to request
-    req.user = user;
+    req.user = farmer;
     next();
-  } catch (error) {
+  } catch {
     res.status(401).json({ message: "Invalid or expired token" });
   }
 };

@@ -6,7 +6,6 @@ import type { LoginResponse } from '../../../types/api';
 import type { UserRole } from '../../../types';
 import '../../../styles/forms.css';
 import Navbar from '../homePage/Navbar';
-import TopBar from '../homePage/TopBar';
 import RemoveRedEyeOutlinedIcon from "@mui/icons-material/RemoveRedEyeOutlined";
 import VisibilityOffOutlinedIcon from "@mui/icons-material/VisibilityOffOutlined";
 import IconButton from '@mui/material/IconButton';

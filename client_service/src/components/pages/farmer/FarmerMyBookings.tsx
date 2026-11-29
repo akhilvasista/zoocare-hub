@@ -1,4 +1,4 @@
-import React, { useState, useContext, useEffect } from 'react';
+import React, { useState, useContext, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../../api/axiosConfig';
 import { AuthContext } from '../../../context/AuthContext';
@@ -38,7 +38,6 @@ interface Appointment {
 const FarmerMyBooking: React.FC = () => {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [filteredAppointments, setFilteredAppointments] = useState<Appointment[]>([]);
-  const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [dateFilter, setDateFilter] = useState<string>('all');
   const [showCancelModal, setShowCancelModal] = useState(false);
@@ -52,9 +51,8 @@ const FarmerMyBooking: React.FC = () => {
   const navigate = useNavigate();
   const FarmerId = context?.user?.id;
 
-  const fetchAppointments = async () => {
+  const fetchAppointments = useCallback(async () => {
     if (!FarmerId) return;
-    setLoading(true);
     try {
       const res = await api.farmer_api.get(`/appointment/appointments/farmer/${FarmerId}`);
       //   setAppointments(res.data.appointments);
@@ -65,19 +63,10 @@ const FarmerMyBooking: React.FC = () => {
       setAppointments([]);
       setFilteredAppointments([]);
     } finally {
-      setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchAppointments();
   }, [FarmerId]);
 
-  useEffect(() => {
-    filterAppointments();
-  }, [statusFilter, dateFilter, appointments]);
-
-  const filterAppointments = () => {
+  const filterAppointments = useCallback(() => {
     let filtered = [...appointments];
 
     // Apply status filter
@@ -111,7 +100,15 @@ const FarmerMyBooking: React.FC = () => {
     }
 
     setFilteredAppointments(filtered);
-  };
+  }, [appointments, statusFilter, dateFilter]);
+
+  useEffect(() => {
+    fetchAppointments();
+  }, [fetchAppointments]);
+
+  useEffect(() => {
+    filterAppointments();
+  }, [filterAppointments]);
 
   const handleStatusFilterChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     setStatusFilter(e.target.value);
@@ -286,7 +283,7 @@ const FarmerMyBooking: React.FC = () => {
                         if (!cancelAppointmentId) return;
 
                         try {
-                          const res = await api.farmer_api.put(`/appointment/${cancelAppointmentId}/cancel`);
+                          await api.farmer_api.put(`/appointment/${cancelAppointmentId}/cancel`);
 
                           setAppointments(prev =>
                             prev.map(appt =>

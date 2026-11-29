@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect, useContext, useCallback } from 'react';
 import { AuthContext } from '../../../context/AuthContext';
 import api from '../../../api/axiosConfig';
 import { Link } from 'react-router-dom';
@@ -12,27 +12,19 @@ interface ImageType {
   imageUrl: string;
 }
 
-interface UploadResponse {
-  message: string;
-  images: ImageType[];
-}
-
 const HospitalAddImg: React.FC = () => {
 const [images, setImages] = useState<ImageType[]>([]);
+const context = useContext(AuthContext);
+const hospitalId = context?.user?.id;
 
-
-const fetchImages = async () => {
+const fetchImages = useCallback(async () => {
 const res = await api.hospital_api.get<ImageType[]>(`/hospital/images?hospital_id=${hospitalId}`);
 setImages(res.data);
-};
-
+}, [hospitalId]);
 
   useEffect(() => {
     fetchImages();
-  }, []);
-
-  const context = useContext(AuthContext);
-  const hospitalId = context?.user?.id;
+  }, [fetchImages]);
 
   const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
@@ -88,6 +80,7 @@ setImages(res.data);
           {/* <img src={img.imageUrl} alt="uploaded" className="image" /> */}
           <img 
           src={`${process.env.REACT_APP_MEDIA_URL}${img.imageUrl}`}
+          alt="Hospital gallery"
           style={{
           width: "100%",
           height: "100%",

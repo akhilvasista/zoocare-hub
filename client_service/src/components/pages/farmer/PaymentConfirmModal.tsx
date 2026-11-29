@@ -1,4 +1,4 @@
-import React, { useContext, useState } from 'react';
+import React, { useContext } from 'react';
 import { AuthContext } from '../../../context/AuthContext';
 import api from '../../../api/axiosConfig';
 
@@ -42,7 +42,6 @@ const PaymentConfirmModal: React.FC<PaymentModalProps> = ({
   onPaymentSuccess,
   onFailure
 }) => {
-  const [payment_id, setpayment_id] = useState("")
   const auth = useContext(AuthContext);
   const FarmerId = auth?.user?.id;
   if (!auth) throw new Error('AuthContext must be used inside provider');

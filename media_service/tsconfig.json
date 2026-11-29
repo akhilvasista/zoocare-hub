@@ -1,13 +1,16 @@
 {
   "compilerOptions": {
-    "target": "es2016",
+    "target": "ES2019",
     "module": "commonjs",
-    // "moduleResolution": "Node",
+    "moduleResolution": "node",
+    "rootDir": ".",
     "outDir": "dist",
-    // "rootDir": "src",
     "strict": true,
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
-    "skipLibCheck": true    
-  }
+    "skipLibCheck": true,
+    "noEmitOnError": true
+  },
+  "include": ["**/*.ts"],
+  "exclude": ["node_modules", "dist", "uploads"]
 }

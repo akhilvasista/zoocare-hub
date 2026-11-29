@@ -31,7 +31,7 @@
     "start:gateway-dev": "cd gateway_service && npm i",
     "nodemodule": "concurrently \"npm run start:client-dev\" \"npm run start:auth-dev\" \"npm run start:doctor-dev\" \"npm run start:farmer-dev\" \"npm run start:hospital-dev\" \"npm run start:organization-dev\" \"npm run start:vendor-dev\" \"npm run start:animal-enthusiast-dev\" \"npm run start:admin-dev\" \"npm run start:payment-dev\" \"npm run start:video-call-dev\" \"npm run start:media-dev\" \"npm run start:gateway-dev\" ",
     "start": "concurrently \"npm run start:client\" \"npm run start:auth\" \"npm run start:doctor\" \"npm run start:farmer\" \"npm run start:hospital\" \"npm run start:organization\" \"npm run start:vendor\" \"npm run start:animal-enthusiast\" \"npm run start:admin\" \"npm run start:payment\" \"npm run start:video-call\" \"npm run start:media\" \"npm run start:gateway\" ",
-    "clean:modules": "rimraf client_service/node_modules auth_service/node_modules doctor_service/node_modules farmer_service/node_modules hospital_service/node_modules organization_service/node_modules vendor_service/node_modules animal_enth_service/node_modules admin_service/node_modules payment_service/node_modules video_call_service/node_modules media_service/node_modules gateway_service/node_modules"
+    "clean:modules": "node -e \"const fs=require('node:fs'); for (const p of ['client_service/node_modules','auth_service/node_modules','doctor_service/node_modules','farmer_service/node_modules','hospital_service/node_modules','organization_service/node_modules','vendor_service/node_modules','animal_enth_service/node_modules','admin_service/node_modules','payment_service/node_modules','video_call_service/node_modules','media_service/node_modules','gateway_service/node_modules']) fs.rmSync(p,{recursive:true,force:true})\""
   },
   "keywords": [],
   "author": "",
@@ -41,13 +41,11 @@
     "@types/axios": "^0.9.36",
     "ajv": "^6.12.6",
     "ajv-keywords": "^3.5.2",
-    "axios": "^1.9.0",
+    "axios": "^1.20.0",
     "concurrently": "^9.1.2",
     "form-data": "^4.0.4",
     "nodemodule": "^0.3.0",
     "react-router-dom": "^7.6.0"
   },
-  "devDependencies": {
-    "rimraf": "^6.0.1"
-  }
+  "devDependencies": {}
 }

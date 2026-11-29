@@ -2,37 +2,38 @@ import React, { useEffect, useRef, useState } from 'react';
 import '../../../styles/css/ImpactSection.css';
 import VolunteerActivismIcon from '@mui/icons-material/VolunteerActivism';
 
+const impactData = [
+  {
+    icon: '👨‍⚕️',
+    number: 150,
+    title: 'Verified Doctors',
+    description: 'Serving communities across the country',
+    class: 'icon-doctor',
+  },
+  {
+    icon: '🩸',
+    number: 2000,
+    title: 'Blood Donations',
+    description: 'Lifesaving moments supported by our donors',
+    class: 'icon-donation',
+  },
+  {
+    icon: '🐾',
+    number: 12000,
+    title: 'Registered Animals',
+    description: 'Animals enrolled and cared for via our platform',
+    class: 'icon-animal',
+  },
+  {
+    icon: '🤝',
+    number: 30,
+    title: 'Partner Organizations',
+    description: 'Trusted alliances powering our mission',
+    class: 'icon-partner',
+  },
+];
+
 const ImpactSection: React.FC = () => {
-  const impactData = [
-    {
-      icon: '👨‍⚕️',
-      number: 150,
-      title: 'Verified Doctors',
-      description: 'Serving communities across the country',
-      class: 'icon-doctor',
-    },
-    {
-      icon: '🩸',
-      number: 2000,
-      title: 'Blood Donations',
-      description: 'Lifesaving moments supported by our donors',
-      class: 'icon-donation',
-    },
-    {
-      icon: '🐾',
-      number: 12000,
-      title: 'Registered Animals',
-      description: 'Animals enrolled and cared for via our platform',
-      class: 'icon-animal',
-    },
-    {
-      icon: '🤝',
-      number: 30,
-      title: 'Partner Organizations',
-      description: 'Trusted alliances powering our mission',
-      class: 'icon-partner',
-    },
-  ];
 
   const [counts, setCounts] = useState(impactData.map(() => 0));
   const sectionRef = useRef<HTMLDivElement>(null);

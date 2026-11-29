@@ -50,7 +50,7 @@
 //     }
 //   }, [location, navigate]);
 
-//   const fetchDoctor = async () => {
+//   const fetchDoctor = useCallback(async () => {
 //     const res = await api.auth_api.get('/auth/get-doctors');
 //     const doc = (res as any).data.users.find((d: any) => d._id === id);
 //     setDoctor(doc);
@@ -276,7 +276,7 @@
 
 
 import React, { useState, useEffect, useCallback, useContext } from 'react';
-import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
+import { useParams, Link, useLocation } from 'react-router-dom';
 import api from '../../../api/axiosConfig';
 import { Calendar, momentLocalizer, Views, type View } from 'react-big-calendar';
 import moment from 'moment';
@@ -307,16 +307,14 @@ const DoctorProfile: React.FC = () => {
   const [consultationFee, setConsultationFee] = useState<number>(500);
 
 
-  const location = useLocation();
-  const navigate = useNavigate();
   const auth = useContext(AuthContext);
   const farmer = auth?.user;
 
-  const fetchDoctor = async () => {
+  const fetchDoctor = useCallback(async () => {
     const res = await api.auth_api.get('/auth/get-doctors');
     const doc = (res as any).data.users.find((d: any) => d._id === id);
     setDoctor(doc);
-  };
+  }, [id]);
 
   const locationAnimal = useLocation();
   const selectedAnimalFromRoute = locationAnimal.state?.selectedAnimal;
@@ -411,7 +409,7 @@ const DoctorProfile: React.FC = () => {
       fetchDoctor();
       fetchSlots(id, date);
     }
-  }, [id, date, fetchSlots]);
+  }, [id, date, fetchDoctor, fetchSlots]);
 
   const handleBookingSuccess = () => {
     setSelectedAnimal(null);

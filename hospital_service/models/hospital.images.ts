@@ -2,7 +2,7 @@ import mongoose, { Schema, Document } from "mongoose";
 
 export interface IImage extends Document {
   imageUrl: string;
-  hosital_id: string;
+  hospital_id: string;
 }
 
 const ImageSchema: Schema = new Schema({

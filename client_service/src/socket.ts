@@ -1,35 +1,32 @@
+import { io, type Socket } from "socket.io-client";
 import config from "./config";
-import { io } from "socket.io-client";
 
-let socket: any = null;
+let socket: Socket | null = null;
 
-// Initialize socket if not already created
-const getSocket = () => {
+const getSocket = (): Socket => {
   if (!socket) {
     socket = io(config.socketUrl, {
-        reconnection: true,
-        transports: ['websocket'],
-        path: "/socket.io",  
+      reconnection: true,
+      transports: ["websocket"],
+      withCredentials: true,
+      path: "/socket.io",
     });
   }
+
   return socket;
 };
 
-// Get current socket instance (can be null)
-const getSocketDetails = () => {
-  return socket || null;
-};
+const getSocketDetails = (): Socket | null => socket;
 
-// Explicitly disconnect and reset socket instance
-const resetSocket = () => {
-  if (socket) {
-    socket.disconnect();
-  }
+const resetSocket = (): void => {
+  socket?.disconnect();
   socket = null;
 };
 
-export default {
+const socketInstance = {
   getSocket,
   getSocketDetails,
   resetSocket,
 };
+
+export default socketInstance;

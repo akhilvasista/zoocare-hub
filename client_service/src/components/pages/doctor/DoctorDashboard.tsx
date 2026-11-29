@@ -111,7 +111,7 @@
 
 
 
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useState } from 'react';
 import SlotCalendar from './SlotCalender';
 import BookingsTable from './BookingsTable';
 import '../../../styles/forms.css';
@@ -148,7 +148,7 @@ const DoctorDashboard: React.FC = () => {
     }
   };
 
-  const fetchFee = async () => {
+  const fetchFee = useCallback(async () => {
     if (!doctorId) return;
     try {
       const res = await api.doctor_api.get<SetConsultationFeeRequest>(`/consultation-fee/${doctorId}`);
@@ -156,7 +156,7 @@ const DoctorDashboard: React.FC = () => {
     } catch (err) {
       console.log('No fee set yet');
     }
-  };
+  }, [doctorId]);
 
   const handleSaveFee = async () => {
     if (!doctorId) return;
@@ -175,7 +175,7 @@ const DoctorDashboard: React.FC = () => {
 
   useEffect(() => {
     fetchFee();
-  }, [doctorId]);
+  }, [fetchFee]);
 
   return (
     <div className="center-page">
@@ -188,7 +188,7 @@ const DoctorDashboard: React.FC = () => {
       <div className="doctor-container">
         <div className="dashboard-header">
           <div className="dashboard-logo">
-            <img src={logo}/>
+            <img src={logo} alt="PraniMithra logo" />
           </div>
           <div className="burger-menu" onClick={() => setMenuOpen(!menuOpen)}>
             {menuOpen ? <FaTimes size={24} /> : <FaBars size={24} />}

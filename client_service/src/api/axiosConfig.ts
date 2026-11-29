@@ -1,52 +1,49 @@
-import axios from 'axios';
+import axios from "axios";
 
-const auth_api = axios.create({
-  // baseURL: 'https://server.pranimithra.in/auth/api/',
-  baseURL: `${process.env.REACT_APP_SERVER_URL}/auth/api/`,
-  withCredentials: true
-});
+const getApiBaseUrl = (): string => {
+  const configuredUrl = process.env.REACT_APP_SERVER_URL?.trim();
 
-const farmer_api = axios.create({
-  baseURL: `${process.env.REACT_APP_SERVER_URL}/farmer/api/`,
-  withCredentials: true
-});
+  if (!configuredUrl) {
+    throw new Error("REACT_APP_SERVER_URL must be configured before starting the client");
+  }
 
-const doctor_api = axios.create({
-  baseURL: `${process.env.REACT_APP_SERVER_URL}/doctor/api/`, 
-  withCredentials: true
-});
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(configuredUrl);
+  } catch {
+    throw new Error("REACT_APP_SERVER_URL must be a valid absolute URL");
+  }
 
-const hospital_api = axios.create({
-  baseURL: `${process.env.REACT_APP_SERVER_URL}/hospital/api/`,
-  withCredentials: true
-});
+  if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+    throw new Error("REACT_APP_SERVER_URL must use HTTP or HTTPS");
+  }
 
-const organization_api = axios.create({
-  baseURL: `${process.env.REACT_APP_SERVER_URL}/organ/api/`,
-  withCredentials: true
-});
+  if (parsedUrl.username || parsedUrl.password || parsedUrl.search || parsedUrl.hash) {
+    throw new Error("REACT_APP_SERVER_URL must not contain credentials, query parameters or a fragment");
+  }
 
-const vendor_api = axios.create({
-  baseURL: `${process.env.REACT_APP_SERVER_URL}/vendor/api/`,
-  withCredentials: true
-});
+  return configuredUrl.replace(/\/+$/, "");
+};
 
-const ae_api = axios.create({
-  baseURL: `${process.env.REACT_APP_SERVER_URL}/animal_enth/api/`,
-  withCredentials: true
-});
+const apiBaseUrl = getApiBaseUrl();
 
-const admin_api = axios.create({
-  baseURL: `${process.env.REACT_APP_SERVER_URL}/admin/api/`,
-  withCredentials: true
-});
+const createApiClient = (servicePath: string) =>
+  axios.create({
+    baseURL: `${apiBaseUrl}/${servicePath}/api/`,
+    withCredentials: true,
+  });
 
-const payment_api = axios.create({
-  baseURL: `${process.env.REACT_APP_SERVER_URL}/pay/api/`,
-  withCredentials: true
-});
+const auth_api = createApiClient("auth");
+const farmer_api = createApiClient("farmer");
+const doctor_api = createApiClient("doctor");
+const hospital_api = createApiClient("hospital");
+const organization_api = createApiClient("organ");
+const vendor_api = createApiClient("vendor");
+const ae_api = createApiClient("animal_enth");
+const admin_api = createApiClient("admin");
+const payment_api = createApiClient("pay");
 
-export default {
+const apiClients = {
   auth_api,
   farmer_api,
   doctor_api,
@@ -55,5 +52,7 @@ export default {
   vendor_api,
   ae_api,
   admin_api,
-  payment_api
+  payment_api,
 };
+
+export default apiClients;

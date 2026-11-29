@@ -1,4 +1,4 @@
-import React, { useState, useContext, useEffect } from 'react';
+import React, { useState, useContext, useEffect, useCallback } from 'react';
 import api from '../../../api/axiosConfig';
 import { AuthContext } from '../../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -135,29 +135,20 @@ const OrganisationDashboard: React.FC = () => {
   };
   const organisationId = context?.user?.id;
 
-  const fetchHospitals = async () => {
+  const fetchHospitals = useCallback(async () => {
     try {
       const res = await api.organization_api.get<GetHospitalResponse>(`/hospitals/get-hospitals/${organisationId}`);
       setHospitals(res.data.hospitals);
     } catch (error) {
       console.error('Error fetching Hospitals:', error);
     }
-  };
+  }, [organisationId]);
 
   useEffect(() => {
     fetchHospitals();
-  }, []);
+  }, [fetchHospitals]);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
-    if (formErrors[name]) {
-      setFormErrors((prev) => ({ ...prev, [name]: "" }));
-    }
-  };
+
 
   const resetForm = () => {
     setFormData({
@@ -190,7 +181,6 @@ const OrganisationDashboard: React.FC = () => {
     const hasTwoNumbers = numberCount >= 2;
     const hasSpecial = /[!@#$%^&*(),.?":{}|<>]/.test(password);
 
-    const allPassed = hasLength && hasTwoNumbers && hasSpecial;
 
     setPasswordChecks({
       length: hasLength,
@@ -1309,7 +1299,7 @@ const OrganisationDashboard: React.FC = () => {
                                     <td data-label="Id Image">{<img
                                       // src={`http://localhost:5000/uploads/${doctor.govt_id_image}`}
                                       src={`${process.env.REACT_APP_MEDIA_URL}${doctor.govt_id_image}`}
-                                      alt={'Governament ID Image'}
+                                      alt={'Government ID'}
                                       style={{ width: "100px", height: "100px", objectFit: "cover", borderRadius: "6px", }}
                                     />}</td>
 

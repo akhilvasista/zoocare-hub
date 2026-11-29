@@ -6,7 +6,7 @@ import { authorizeRoles, protect } from "../middlewares/auth.middleware";
 const router = express.Router();
 
 // Upload images
-router.post("/upload", upload.array("images", 10), protect, authorizeRoles("organisation"), uploadImages);
+router.post("/upload", protect, authorizeRoles("organisation"), upload.array("images", 10), uploadImages);
 
 // Get images (optionally filtered by organisation_id)
 router.get("/images",protect,authorizeRoles("organisation", "Animal Enthusiasts"),  getImages);

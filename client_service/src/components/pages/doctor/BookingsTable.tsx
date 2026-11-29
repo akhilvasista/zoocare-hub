@@ -1,5 +1,5 @@
 
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useState } from 'react';
 import api from '../../../api/axiosConfig';
 import '../../../styles/css/DoctorDashboard.css';
 import { AuthContext } from '../../../context/AuthContext';
@@ -42,14 +42,13 @@ const [animalFeedback, setAnimalFeedback] = useState<FeedbackResponse[] | null>(
 const [selectedAnimalPraniAadhar, setSelectedAnimalPraniAadhar] = useState<string | null>(null);
 const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
-  const [filteredAppointments, setFilteredAppointments] = useState<Appointment[]>([]);
 
 
   const context = useContext(AuthContext);
   const doctorId = context?.user?.id;
   const navigate = useNavigate();
 
-  const fetchAppointments = async () => {
+  const fetchAppointments = useCallback(async () => {
     if (!doctorId) return;
     try {
       const res = await api.doctor_api.get(`/appointment/${doctorId}`);
@@ -58,11 +57,11 @@ const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string 
       console.error('Error fetching appointments:', error);
       setAppointments([]);
     }
-  };
+  }, [doctorId]);
 
   useEffect(() => {
     fetchAppointments();
-  }, [doctorId]);
+  }, [fetchAppointments]);
  const isJoinEnabled = (appt: Appointment) => {
     if (appt.status !== "booked") return false
     const now = new Date();

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect, useContext, useCallback } from 'react';
 import api from '../../../api/axiosConfig';
 import { AuthContext } from '../../../context/AuthContext';
 import { Link } from 'react-router-dom';
@@ -18,20 +18,17 @@ const OrganisationAddDesc: React.FC = () => {
     const [editId, setEditId] = useState<string | null>(null);
     const [showConfirmModal, setShowConfirmModal] = useState(false);
     const [deleteId, setDeleteId] = useState<string | null>(null);
+    const context = useContext(AuthContext);
+    const organisationId = context?.user?.id;
 
-
-    const fetchMessages = async () => {
+    const fetchMessages = useCallback(async () => {
         const res = await api.organization_api.get<Message[]>(`/description?organisation_id=${organisationId}`);
         setMessages(res.data);
-    };
+    }, [organisationId]);
 
     useEffect(() => {
         fetchMessages();
-    }, []);
-
-
-    const context = useContext(AuthContext);
-    const organisationId = context?.user?.id;
+    }, [fetchMessages]);
     console.log(organisationId);
 
 
