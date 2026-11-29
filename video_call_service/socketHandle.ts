@@ -35,6 +35,7 @@ const SocketServer = (socket: Socket, io: Server): void => {
     if (!authenticatedUserId || !["farmer", "doctor"].includes(authenticatedRole)) return;
 
     socket.join(authenticatedUserId);
+    socket.join("video-call-participants");
     const existingUserIndex = onlineUsers.findIndex(
       (userEntry) => userEntry.userId === authenticatedUserId,
     );
@@ -52,10 +53,11 @@ const SocketServer = (socket: Socket, io: Server): void => {
       onlineUsers.push(onlineUser);
     }
 
-    io.emit("update-online-users", onlineUsers);
+    io.to("video-call-participants").emit("update-online-users", onlineUsers);
   });
 
   socket.on("get-online-users", () => {
+    if (authenticatedRole !== "farmer" && authenticatedRole !== "doctor") return;
     socket.emit("update-online-users", onlineUsers);
   });
 
@@ -98,7 +100,7 @@ const SocketServer = (socket: Socket, io: Server): void => {
     io.to(recipient.socketId).emit("callToUser", {
       signal: data.signalData,
       from: authenticatedUserId,
-      name: typeof data.name === "string" ? data.name.slice(0, 100) : "",
+      name: onlineUsers.find((user) => user.userId === authenticatedUserId)?.name ?? "",
     });
   });
 
@@ -218,7 +220,7 @@ const SocketServer = (socket: Socket, io: Server): void => {
     if (!disconnectedUser) return;
 
     onlineUsers = onlineUsers.filter((user) => user.socketId !== socket.id);
-    io.emit("update-online-users", onlineUsers);
+    io.to("video-call-participants").emit("update-online-users", onlineUsers);
     socket.broadcast.emit("disconnectUser", { disUser: disconnectedUser.userId });
 
     const session = findCallForUser(disconnectedUser.userId);
