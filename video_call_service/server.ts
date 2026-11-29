@@ -72,8 +72,14 @@ const authenticateSocket = (socket: Socket, next: (error?: Error) => void): void
       return;
     }
 
+    const role = (decoded as JwtPayload).role;
+    if (role !== "farmer" && role !== "doctor") {
+      next(new Error("Unauthorized"));
+      return;
+    }
+
     socket.data.userId = decoded.id;
-    socket.data.role = (decoded as JwtPayload).role;
+    socket.data.role = role;
     next();
   } catch {
     next(new Error("Unauthorized"));
