@@ -33,6 +33,10 @@ jobs:
           cache-dependency-path: client_service/package-lock.json
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
+      - name: Audit dependency advisories
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e 'const a=require("./npm-audit.json"); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(JSON.stringify({name,severity:v.severity,isDirect:v.isDirect,range:v.range,fixAvailable:v.fixAvailable,via:(v.via || []).map(x=>typeof x === "string" ? x : {title:x.title,url:x.url,range:x.range})})); console.log("TOTALS", JSON.stringify(a.metadata?.vulnerabilities || {}));'
       - name: Run tests
         run: npm test -- --watchAll=false
       - name: Build frontend
@@ -69,6 +73,11 @@ jobs:
       - name: Install dependencies
         working-directory: ${{ matrix.service }}
         run: npm ci
+      - name: Audit dependency advisories
+        working-directory: ${{ matrix.service }}
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e 'const a=require("./npm-audit.json"); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(JSON.stringify({name,severity:v.severity,isDirect:v.isDirect,range:v.range,fixAvailable:v.fixAvailable,via:(v.via || []).map(x=>typeof x === "string" ? x : {title:x.title,url:x.url,range:x.range})})); console.log("TOTALS", JSON.stringify(a.metadata?.vulnerabilities || {}));'
       - name: Build service
         working-directory: ${{ matrix.service }}
         run: npm run build
