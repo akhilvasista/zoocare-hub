@@ -148,16 +148,7 @@ const OrganisationDashboard: React.FC = () => {
     fetchHospitals();
   }, [fetchHospitals]);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
-    if (formErrors[name]) {
-      setFormErrors((prev) => ({ ...prev, [name]: "" }));
-    }
-  };
+
 
   const resetForm = () => {
     setFormData({
